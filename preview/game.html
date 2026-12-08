@@ -241,6 +241,20 @@
     </div>
   </div>
 
+  <!-- Level 1 Kala Chasma Dance Bar (non-blocking bottom bar so full dance is visible) -->
+  <div id="danceBar" style="display:none; position:absolute; left:14px; right:14px; bottom:12px; z-index:12;
+       background:rgba(18,2,6,.88); border:1.5px solid var(--gold); border-radius:12px; padding:.65rem 1rem;
+       align-items:center; justify-content:space-between; gap:.8rem; flex-wrap:wrap; backdrop-filter:blur(6px);">
+    <div style="text-align:left;">
+      <div style="color:var(--gold-light); font-weight:700; font-size:1.05rem;">🕶️ Tenu Kala Chasma Jachda Ae! · Sangeet Dance Party</div>
+      <div style="font-size:.9rem; opacity:.85;">Ankit Bhaiya, Sayani Di &amp; the whole gang are grooving! (2 levels left for coupon)</div>
+    </div>
+    <div style="display:flex; gap:.5rem; align-items:center;">
+      <button class="btn" id="musicBtn">🔊 Music On</button>
+      <button class="btn btn-primary" id="danceNextBtn">Next Level →</button>
+    </div>
+  </div>
+
   <!-- Level Clear Overlay -->
   <div class="overlay" id="clearOverlay">
     <div class="card">
@@ -307,9 +321,10 @@ document.getElementById("voucherDesc").textContent = VOUCHER.description;
    ========================================================= */
 const LEVELS = [
   {
-    name: "Level 1 · Shubho Drishti",
-    bengali: "শুভ দৃষ্টি · First Step Together",
-    clearText: "Ankit Bhaiya & Sayani Di crossed the first sacred path together! 2 levels left to unlock the coupon.",
+    name: "Level 1 · Sangeet Night",
+    bengali: "সঙ্গীত · Sangeet Night",
+    isSangeet: true,
+    clearText: "Sangeet Night cleared! Time for the Kala Chasma group dance!",
     fireSpawn: [50, 460],
     waterSpawn: [105, 460],
     // Solid static platforms [x, y, w, h]
@@ -364,7 +379,7 @@ const LEVELS = [
       [380, 440, 140, 22],
       [590, 390, 290, 22],
       [350, 320, 190, 22],
-      [60, 260, 210, 22],
+      [60, 260, 225, 22],
       [300, 190, 210, 22],
       [580, 150, 300, 22],
     ],
@@ -457,14 +472,66 @@ const keys = {};
 let levelIdx = 0;
 let paused = true;
 let state = null;
-let lastSwap = 0;
+let danceMode = false;
+let musicMuted = false;
+let musicTimer = null;
+let audioCtx = null;
+
+// Load Bhaiya & Di face images
+const ankitFace = new Image(); ankitFace.src = "images/ankit-face.jpg";
+const sayaniFace = new Image(); sayaniFace.src = "images/sayani-face.jpg";
+
+function playKalaChasmaBeat() {
+  if (musicMuted) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  } catch { return; }
+  const bassNotes = [110, 110, 130.8, 146.8, 110, 110, 164.8, 146.8];
+  let step = 0;
+  clearInterval(musicTimer);
+  musicTimer = setInterval(() => {
+    if (musicMuted || !danceMode || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    // Dhol kick on beats 0, 2, 3, 4, 6
+    if ([0,2,3,4,6].includes(step % 8)) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(145, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.17);
+    }
+    // Bhangra synth riff
+    const o2 = audioCtx.createOscillator();
+    const g2 = audioCtx.createGain();
+    o2.type = "triangle";
+    o2.frequency.setValueAtTime(bassNotes[step % bassNotes.length] * 2, now);
+    g2.gain.setValueAtTime(0.11, now);
+    g2.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    o2.connect(g2); g2.connect(audioCtx.destination);
+    o2.start(now); o2.stop(now + 0.14);
+    step++;
+  }, 155);
+}
+
+function stopKalaChasmaBeat() {
+  clearInterval(musicTimer);
+  musicTimer = null;
+}
 
 function makePlayer(x, y, type) {
-  return { x, y, w: 22, h: 32, vx: 0, vy: 0, onGround: false, type, dead: false };
+  return { x, y, w: 28, h: 42, vx: 0, vy: 0, onGround: false, type, dead: false };
 }
 
 function loadLevel(idx) {
   levelIdx = idx;
+  danceMode = false;
+  stopKalaChasmaBeat();
+  document.getElementById("danceBar").style.display = "none";
   const L = LEVELS[idx];
   state = {
     fire: makePlayer(L.fireSpawn[0], L.fireSpawn[1], "fire"),
@@ -525,6 +592,16 @@ document.getElementById("nextLevelBtn").onclick = () => {
   loadLevel(levelIdx + 1);
   paused = false;
 };
+document.getElementById("danceNextBtn").onclick = () => {
+  loadLevel(levelIdx + 1);
+  paused = false;
+};
+document.getElementById("musicBtn").onclick = () => {
+  musicMuted = !musicMuted;
+  document.getElementById("musicBtn").textContent = musicMuted ? "🔇 Muted" : "🔊 Music On";
+  if (musicMuted) stopKalaChasmaBeat();
+  else if (danceMode) playKalaChasmaBeat();
+};
 document.getElementById("playAgainBtn").onclick = () => {
   winOverlay.classList.remove("show");
   loadLevel(0);
@@ -558,7 +635,7 @@ function getSolidRects(L) {
 
 function stepPlayer(p, left, right, jump, solids) {
   if (p.dead) return;
-  const SPEED = 3.4, GRAV = 0.52, JUMP = -10.2;
+  const SPEED = 2.15, GRAV = 0.52, JUMP = -10.2;
   if (left) p.vx = -SPEED;
   else if (right) p.vx = SPEED;
   else p.vx *= 0.72;
@@ -642,7 +719,11 @@ function update() {
   const wDoor = { x: L.waterDoor[0], y: L.waterDoor[1], w: 36, h: 50 };
   if (rectsOverlap(state.fire, fDoor) && rectsOverlap(state.water, wDoor)) {
     paused = true;
-    if (levelIdx < LEVELS.length - 1) {
+    if (L.isSangeet) {
+      danceMode = true;
+      document.getElementById("danceBar").style.display = "flex";
+      playKalaChasmaBeat();
+    } else if (levelIdx < LEVELS.length - 1) {
       document.getElementById("clearBengali").textContent = L.bengali;
       document.getElementById("clearTitle").textContent = `${L.name} Complete!`;
       document.getElementById("clearDesc").textContent = L.clearText;
@@ -676,29 +757,163 @@ function drawDoor(x, y, color, label) {
   ctx.restore();
 }
 
-function drawPlayer(p, label) {
+function drawKalaChasma(cx, cy, w) {
+  ctx.save();
+  ctx.fillStyle = "#111";
+  ctx.strokeStyle = "#d9a441";
+  ctx.lineWidth = 1;
+  const gw = w * 0.42, gh = 5;
+  ctx.fillRect(cx - gw - 1, cy - 2, gw, gh);
+  ctx.fillRect(cx + 1, cy - 2, gw, gh);
+  ctx.fillRect(cx - 2, cy - 1, 4, 2);
+  ctx.strokeRect(cx - gw - 1, cy - 2, gw, gh);
+  ctx.strokeRect(cx + 1, cy - 2, gw, gh);
+  ctx.restore();
+}
+
+function drawPlayer(p, label, t) {
   if (p.dead) return;
   ctx.save();
+  const danceBounce = danceMode ? Math.abs(Math.sin(t * 0.012)) * -10 : 0;
+  const danceTilt = danceMode ? Math.sin(t * 0.012) * 0.08 : 0;
+  const px = p.x, py = p.y + danceBounce;
+  const cx = px + p.w / 2, headY = py + 12, r = 13;
+  ctx.translate(cx, py + p.h);
+  ctx.rotate(danceTilt);
+  ctx.translate(-cx, -(py + p.h));
+
   const c1 = p.type === "fire" ? "#ff7a3d" : "#38bdf8";
   const c2 = p.type === "fire" ? "#b91c1c" : "#0284c7";
   ctx.shadowColor = c1;
   ctx.shadowBlur = 12;
+  // Body
   ctx.fillStyle = c2;
-  ctx.fillRect(p.x, p.y + 8, p.w, p.h - 8);
-  ctx.fillStyle = c1;
+  ctx.fillRect(px + 4, py + 22, p.w - 8, p.h - 22);
+  // Circular Face Photo
+  const faceImg = p.type === "fire" ? ankitFace : sayaniFace;
+  ctx.save();
   ctx.beginPath();
-  ctx.arc(p.x + p.w / 2, p.y + 9, 10, 0, Math.PI * 2);
-  ctx.fill();
-  // Eyes
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(p.x + 6, p.y + 6, 3, 3);
-  ctx.fillRect(p.x + 13, p.y + 6, 3, 3);
+  ctx.arc(cx, headY, r, 0, Math.PI * 2);
+  ctx.clip();
+  if (faceImg.complete && faceImg.naturalWidth > 0) {
+    ctx.drawImage(faceImg, cx - r, headY - r, r * 2, r * 2);
+  } else {
+    ctx.fillStyle = c1;
+    ctx.fillRect(cx - r, headY - r, r * 2, r * 2);
+  }
+  ctx.restore();
+  // Glowing ring around face
+  ctx.strokeStyle = c1;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, headY, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (danceMode) drawKalaChasma(cx, headY - 1, 20);
+
   // Name tag
-  ctx.fillStyle = "rgba(251,243,228,.85)";
-  ctx.font = "11px Georgia, serif";
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "rgba(251,243,228,.92)";
+  ctx.font = "bold 11px Georgia, serif";
   ctx.textAlign = "center";
-  ctx.fillText(label, p.x + p.w / 2, p.y - 6);
+  ctx.fillText(label, cx, py - 5);
+  ctx.restore();
+}
+
+function drawSangeetScene(t) {
+  // Fairy lights & Sangeet banner
+  ctx.save();
+  for (let x = 40; x < 880; x += 45) {
+    const glow = 0.5 + 0.5 * Math.sin(t * 0.005 + x);
+    ctx.fillStyle = x % 90 === 40 ? `rgba(255,190,60,${glow})` : `rgba(244,114,182,${glow})`;
+    ctx.beginPath(); ctx.arc(x, 30 + Math.sin(x * 0.05) * 6, 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = "rgba(243,212,136,.32)";
+  ctx.font = "bold 13px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("✨ SANGEET NIGHT · PARTY ZONE ✨", 450, 56);
+
+  if (danceMode) {
+    // Disco spotlights for Kala Chasma dance
+    const cols = ["rgba(236,72,153,.14)", "rgba(56,189,248,.14)", "rgba(250,204,21,.14)"];
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = cols[i];
+      const sx = 200 + i * 250 + Math.sin(t * 0.004 + i) * 70;
+      ctx.beginPath(); ctx.moveTo(450, 20); ctx.lineTo(sx - 90, 505); ctx.lineTo(sx + 90, 505); ctx.closePath(); ctx.fill();
+    }
+  }
+
+  const bounce = (phase) => danceMode ? Math.abs(Math.sin(t * 0.012 + phase)) * -9 : Math.sin(t * 0.004 + phase) * 2;
+  const drawNpc = (x, groundY, w, h, shirt, hair, name, phase, extraFn) => {
+    const by = groundY - h + bounce(phase);
+    ctx.save();
+    // Body
+    ctx.fillStyle = shirt;
+    ctx.fillRect(x - w / 2, by + 12, w, h - 12);
+    // Head
+    ctx.fillStyle = "#eab38f";
+    ctx.beginPath(); ctx.arc(x, by + 7, 8, 0, Math.PI * 2); ctx.fill();
+    // Hair
+    ctx.fillStyle = hair;
+    ctx.beginPath(); ctx.arc(x, by + 5, 8.2, Math.PI, 0); ctx.fill();
+    if (danceMode) drawKalaChasma(x, by + 6, 15);
+    if (extraFn) extraFn(x, by);
+    // Label
+    ctx.fillStyle = "rgba(251,243,228,.8)";
+    ctx.font = "10px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.fillText(name, x, by - 6);
+    ctx.restore();
+  };
+
+  // 1. Divya (bulky)
+  drawNpc(355, 505, 30, 38, "#db2777", "#1f2937", "Divya", 0.2);
+
+  // 2. Girish (self-obsessed, emerald-teal & gold blazer + mirror/sparkles)
+  drawNpc(405, 505, 18, 38, "#0f766e", "#111827", "Girish", 0.7, (x, by) => {
+    ctx.fillStyle = "#facc15"; ctx.fillRect(x + 2, by + 16, 4, 4); // gold pocket square
+    ctx.fillStyle = "#e0f2fe"; ctx.fillRect(x + 11, by + 10, 5, 7); // pocket mirror
+    if (!danceMode && Math.sin(t * 0.006) > 0) {
+      ctx.font = "11px sans-serif"; ctx.fillText("✨", x + 15, by + 2);
+    }
+  });
+
+  // 3. Jayesh (always wears Girish's exact clothes!)
+  drawNpc(452, 505, 18, 38, "#0f766e", "#111827", "Jayesh", 1.1, (x, by) => {
+    ctx.fillStyle = "#facc15"; ctx.fillRect(x + 2, by + 16, 4, 4);
+  });
+
+  // 4. Pritish (small height)
+  drawNpc(495, 505, 16, 26, "#7c3aed", "#111827", "Pritish", 1.5);
+
+  // 5. Samiksha (smaller than Pritish, loves colored hair, lying on a table bigger than her!)
+  const tblX = 720, tblY = 472, tblW = 105, tblH = 33;
+  ctx.fillStyle = "#78350f"; ctx.fillRect(tblX, tblY, tblW, 6); // table top
+  ctx.fillRect(tblX + 8, tblY + 6, 5, tblH - 6); ctx.fillRect(tblX + tblW - 13, tblY + 6, 5, tblH - 6); // legs
+  ctx.fillStyle = "#b91c1c"; ctx.fillRect(tblX + 4, tblY + 6, tblW - 8, 8); // table cloth
+  // Samiksha lying horizontally on the table (length 22 < table width 105, shorter than Pritish!)
+  const sy = tblY - 7 + (danceMode ? Math.abs(Math.sin(t * 0.012)) * -5 : 0);
+  ctx.fillStyle = "#f472b6"; ctx.fillRect(tblX + 36, sy, 18, 8); // lying body
+  ctx.fillStyle = "#eab38f"; ctx.beginPath(); ctx.arc(tblX + 60, sy + 4, 5.5, 0, Math.PI * 2); ctx.fill(); // head
+  // Colored hair streaks (pink + cyan + purple)
+  ctx.fillStyle = "#ec4899"; ctx.fillRect(tblX + 63, sy - 1, 6, 4);
+  ctx.fillStyle = "#22d3ee"; ctx.fillRect(tblX + 65, sy + 3, 6, 3);
+  ctx.fillStyle = "#a855f7"; ctx.fillRect(tblX + 64, sy + 6, 5, 3);
+  if (danceMode) drawKalaChasma(tblX + 60, sy + 3, 10);
+  ctx.fillStyle = "rgba(251,243,228,.85)"; ctx.font = "10px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText("Samiksha", tblX + 52, sy - 7);
+
+  // 6. Aditi (drunk & vomiting on the right wall!)
+  drawNpc(858, 505, 18, 35, "#f59e0b", "#1f2937", "Aditi", 2.0, (x, by) => {
+    const sick = !danceMode && Math.sin(t * 0.003) > 0.1;
+    if (sick) {
+      ctx.fillStyle = "#84cc16";
+      ctx.beginPath(); ctx.moveTo(x + 6, by + 10); ctx.lineTo(880, by + 20); ctx.lineTo(880, by + 32); ctx.closePath(); ctx.fill();
+      ctx.fillRect(876, by + 18, 4, 24);
+      ctx.font = "11px sans-serif"; ctx.fillText("🤢", x + 2, by - 16);
+    }
+  });
+
   ctx.restore();
 }
 
@@ -713,6 +928,8 @@ function render(t) {
 
   if (!state) return;
   const L = LEVELS[levelIdx];
+
+  if (L.isSangeet) drawSangeetScene(t);
 
   // Doors
   drawDoor(L.fireDoor[0], L.fireDoor[1], "#ff7a3d", "🔥");
@@ -790,8 +1007,8 @@ function render(t) {
   }
 
   // Players
-  drawPlayer(state.fire, "Ankit");
-  drawPlayer(state.water, "Sayani");
+  drawPlayer(state.fire, "Ankit Bhaiya", t);
+  drawPlayer(state.water, "Sayani Di", t);
 
   // Level banner
   ctx.fillStyle = "rgba(243,212,136,.65)";
