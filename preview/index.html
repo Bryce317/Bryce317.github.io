@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- Work-in-progress preview: keep it out of search engines -->
 <meta name="robots" content="noindex, nofollow">
-<title>Ankit &amp; Sayani · Shubh Vivah</title>
+<title>Ankit Bhaiya &amp; Sayani Di · Shubho Bibaho</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&family=Noto+Serif+Bengali:wght@400;600&display=swap" rel="stylesheet">
 <style>
   :root {
     --sindoor: #8f0d1c;
@@ -34,7 +34,7 @@
   img { display: block; max-width: 100%; }
 
   /* ---------- Falling marigold petals ---------- */
-  #petals { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+  #petals { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
 
   /* ---------- Intro doors ---------- */
   #doors { position: fixed; inset: 0; z-index: 100; display: flex; perspective: 1800px; }
@@ -61,7 +61,8 @@
     z-index: 2; text-align: center; transition: opacity .6s;
   }
   #doors.open .door-seal { opacity: 0; pointer-events: none; }
-  .door-seal .devanagari { font-family: "Tiro Devanagari Hindi", serif; color: var(--gold-light); font-size: 1.4rem; letter-spacing: .1em; }
+  .door-seal .bengali, .bengali { font-family: "Noto Serif Bengali", serif; color: var(--gold-light); letter-spacing: .04em; }
+  .door-seal .bengali { font-size: 1.5rem; margin-bottom: .3rem; }
   .door-seal h1 { font-family: var(--script); font-weight: 400; font-size: clamp(3rem, 9vw, 6rem); color: var(--gold-light); line-height: 1.1; text-shadow: 0 4px 30px rgba(0,0,0,.6); }
   .door-seal button {
     margin-top: 1.6rem; font-family: var(--serif); font-size: 1.1rem; letter-spacing: .3em; text-transform: uppercase;
@@ -179,6 +180,8 @@
   .quote { font-size: clamp(1.4rem, 3vw, 2rem); font-style: italic; line-height: 1.5; }
   .bless-btn { margin-top: 2rem; background: transparent; color: var(--gold-light); border: 1px solid var(--gold); padding: .9rem 2.2rem; border-radius: 999px; font-family: var(--serif); font-size: 1rem; letter-spacing: .25em; text-transform: uppercase; cursor: pointer; transition: background .3s; }
   .bless-btn:hover { background: rgba(217,164,65,.18); }
+  .bless-note { margin-top: 1rem; min-height: 1.6em; font-size: 1.1rem; color: var(--gold-light); opacity: 0; transition: opacity .4s; }
+  .bless-note.show { opacity: 1; }
   footer { text-align: center; padding: 2.5rem 1rem; font-size: .95rem; opacity: .6; letter-spacing: .15em; }
 
   /* ---------- Responsive ---------- */
@@ -207,8 +210,8 @@
   <div class="door left"></div>
   <div class="door right"></div>
   <div class="door-seal">
-    <div class="devanagari">॥ शुभ विवाह ॥</div>
-    <h1><span data-groom>Ankit</span> &amp; <span data-bride>Sayani</span></h1>
+    <div class="bengali">॥ শুভ বিবাহ ॥</div>
+    <h1><span data-groom>Ankit Bhaiya</span> &amp; <span data-bride>Sayani Di</span></h1>
     <button id="openDoors">Open</button>
   </div>
 </div>
@@ -222,8 +225,8 @@
     <img src="images/photo-02.jpg" alt="">
   </div>
   <div class="hero-content">
-    <p class="eyebrow">Two souls · One sacred fire</p>
-    <h2 class="names"><span data-groom>Ankit</span><span class="amp">&amp;</span><span data-bride>Sayani</span></h2>
+    <p class="eyebrow"><span class="bengali">শুভ বিবাহ</span> · Two souls · One sacred fire</p>
+    <h2 class="names"><span data-groom>Ankit Bhaiya</span><span class="amp">&amp;</span><span data-bride>Sayani Di</span></h2>
     <p class="date" id="weddingDate">06 · 12 · 2026</p>
   </div>
   <div class="scroll-cue">Our story<span></span></div>
@@ -262,11 +265,11 @@
   </div>
 </section>
 
-<!-- Saptapadi: seven vows -->
+<!-- Shubho Bibaho rituals -->
 <section id="vows">
-  <p class="eyebrow reveal">Saptapadi</p>
-  <h2 class="title reveal">Seven steps, seven promises</h2>
-  <p class="lead reveal">Around the sacred fire, seven rounds were taken — and with each one, a promise for a lifetime.</p>
+  <p class="eyebrow reveal">Shubho Bibaho</p>
+  <h2 class="title reveal">Seven sacred moments</h2>
+  <p class="lead reveal">From <span class="bengali">শুভ দৃষ্টি</span> to <span class="bengali">সিঁদুর দান</span> — every ritual beside the sacred fire, every promise for a lifetime.</p>
   <div class="vow-list" id="vowList">
     <div class="thread"><div class="thread-fill" id="threadFill"></div></div>
   </div>
@@ -287,12 +290,13 @@
     <p class="eyebrow">And so it begins</p>
     <h2 class="title">Happily ever after</h2>
     <div class="divider"></div>
-    <p class="quote">“Two hearts, tied by a sacred thread, walking seven steps into a lifetime of togetherness.”</p>
+    <p class="quote">“Two hearts, tied by <span class="bengali">শুভ দৃষ্টি</span>, sindoor, and seven sacred rounds — walking into a lifetime of togetherness.”</p>
     <button class="bless-btn" id="blessBtn">Shower blessings ✿</button>
+    <p class="bless-note" id="blessNote" aria-live="polite"></p>
   </div>
 </section>
 
-<footer>Made with love for <span data-groom>Ankit</span> &amp; <span data-bride>Sayani</span> · 2026</footer>
+<footer>Made with love for <span data-groom>Ankit Bhaiya</span> &amp; <span data-bride>Sayani Di</span> · 2026</footer>
 
 <!-- Lightbox -->
 <div id="lightbox" role="dialog" aria-modal="true">
@@ -308,14 +312,14 @@
    EDIT HERE — names & wedding date
    ========================================================= */
 const CONFIG = {
-  groom: "Ankit",
-  bride: "Sayani",
+  groom: "Ankit Bhaiya",
+  bride: "Sayani Di",
   weddingDate: "2026-12-06T00:30:00+05:30" // taken from the photo timestamps
 };
 
 document.querySelectorAll("[data-groom]").forEach(e => e.textContent = CONFIG.groom);
 document.querySelectorAll("[data-bride]").forEach(e => e.textContent = CONFIG.bride);
-document.title = `${CONFIG.groom} & ${CONFIG.bride} · Shubh Vivah`;
+document.title = `${CONFIG.groom} & ${CONFIG.bride} · Shubho Bibaho`;
 const wd = new Date(CONFIG.weddingDate);
 document.getElementById("weddingDate").textContent =
   [wd.getDate(), wd.getMonth() + 1, wd.getFullYear()].map(n => String(n).padStart(2, "0")).join(" · ");
@@ -349,15 +353,15 @@ function tick() {
 }
 tick(); setInterval(tick, 1000);
 
-/* ---------- Vows ---------- */
+/* ---------- Bengali wedding rituals ---------- */
 const VOWS = [
-  ["Nourishment", "We promise to nourish each other — in body, mind and spirit — all our days.", "photo-03"],
-  ["Strength", "We promise to grow strong together, and to be each other's shelter in every storm.", "photo-04"],
-  ["Prosperity", "We promise to build a home of abundance, shared honestly and generously.", "photo-05"],
-  ["Family", "We promise to honour and cherish both our families as one.", "photo-06"],
-  ["Love", "We promise a love that is patient, playful, and new every single morning.", "photo-01"],
-  ["Togetherness", "We promise to walk side by side through every season of life.", "photo-02"],
-  ["Friendship", "Above all, we promise to remain best friends — forever and always.", "photo-08"],
+  ["Shubho Drishti · শুভ দৃষ্টি", "Behind the betel leaves, their eyes met for the very first time as bride and groom.", "photo-03"],
+  ["Saat Paak · সাত পাক", "Seven circles around the groom, cheered by conch shells and joyful uludhvani.", "photo-04"],
+  ["Mala Badal · মালা বদল", "Exchanging garlands of fragrant tuberose and red roses — playful, shy, unforgettable.", "photo-05"],
+  ["Sampradan & Yagna · সম্প্রদান", "Hands joined before the sacred fire with elders' blessings all around.", "photo-06"],
+  ["Saptapadi · সপ্তপদী", "Seven sacred steps together — promising friendship, strength, and a lifetime side by side.", "photo-01"],
+  ["Sindoor Daan · সিঁদুর দান", "A touch of crimson sindoor, sealing a bond as timeless as the red Benarasi.", "photo-02"],
+  ["Ashirbad · আশীর্বাদ", "Surrounded by family, laughter, and love — their forever begins right here.", "photo-08"],
 ];
 const vowList = document.getElementById("vowList");
 VOWS.forEach(([h, p, img], i) => {
@@ -366,7 +370,7 @@ VOWS.forEach(([h, p, img], i) => {
   el.innerHTML = `
     <div class="vow-photo"><img src="images/${img}-sm.jpg" data-full="images/${img}.jpg" alt="${h}" loading="lazy"></div>
     <div class="diya">${i + 1}</div>
-    <div class="vow-text"><div class="num">Step ${["one","two","three","four","five","six","seven"][i]}</div><h3>${h}</h3><p>${p}</p></div>`;
+    <div class="vow-text"><div class="num">Ritual ${["one","two","three","four","five","six","seven"][i]}</div><h3>${h}</h3><p>${p}</p></div>`;
   vowList.appendChild(el);
 });
 // upgrade vow photos to full resolution once visible
@@ -439,9 +443,9 @@ function onScroll() {
 addEventListener("scroll", () => requestAnimationFrame(onScroll), { passive: true });
 onScroll();
 
-/* ---------- Marigold & rose petals ---------- */
+/* ---------- Marigold, hibiscus & shiuli petals ---------- */
 const cv = document.getElementById("petals"), ctx = cv.getContext("2d");
-let W, H, petals = [];
+let W, H, petals = [], drawing = false;
 function resize() { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; }
 resize(); addEventListener("resize", resize);
 const COLORS = ["#f29f05", "#f7b733", "#e8590c", "#c9184a", "#ffd166", "#ffffff"];
@@ -455,17 +459,30 @@ function makePetal(fromTop = true, x, y) {
   };
 }
 const AMBIENT = innerWidth < 700 ? 14 : 26;
-for (let i = 0; i < AMBIENT; i++) petals.push(makePetal(false));
-function burst(n) {
-  if (reduceMotion) return;
+if (!reduceMotion) {
+  for (let i = 0; i < AMBIENT; i++) petals.push(makePetal(false));
+}
+function burst(n, ox, oy) {
+  const cx = (ox ?? innerWidth / 2) * devicePixelRatio;
+  const cy = (oy ?? innerHeight * .45) * devicePixelRatio;
   for (let i = 0; i < n; i++) {
-    const p = makePetal(true, W / 2 + (Math.random() - .5) * W * .3, H * .45);
-    const a = Math.random() * 6.28, sp = (2 + Math.random() * 7) * devicePixelRatio;
-    p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp - 3 * devicePixelRatio; p.burst = true;
+    const p = makePetal(true, cx + (Math.random() - .5) * 60 * devicePixelRatio, cy);
+    const a = Math.random() * 6.28, sp = (2.5 + Math.random() * 7.5) * devicePixelRatio;
+    p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp - 3.5 * devicePixelRatio; p.burst = true;
     petals.push(p);
   }
+  if (!drawing) { drawing = true; draw(); }
 }
-document.getElementById("blessBtn").addEventListener("click", () => burst(160));
+let blessCount = 0;
+const blessBtn = document.getElementById("blessBtn");
+const blessNote = document.getElementById("blessNote");
+blessBtn.addEventListener("click", () => {
+  const r = blessBtn.getBoundingClientRect();
+  burst(160, r.left + r.width / 2, r.top + r.height / 2);
+  blessCount++;
+  blessNote.textContent = `শুভ বিবাহ! Blessings showered upon ${CONFIG.groom} & ${CONFIG.bride} (${blessCount}) 🌺`;
+  blessNote.classList.add("show");
+});
 function draw() {
   ctx.clearRect(0, 0, W, H);
   for (let i = petals.length - 1; i >= 0; i--) {
@@ -478,13 +495,14 @@ function draw() {
     ctx.beginPath(); ctx.ellipse(0, 0, p.s, p.s * .55, 0, 0, 6.28); ctx.fill();
     ctx.restore();
     if (p.y > H + 30 || p.x < -50 || p.x > W + 50) {
-      if (p.burst) petals.splice(i, 1);
+      if (p.burst || reduceMotion) petals.splice(i, 1);
       else Object.assign(p, makePetal(true));
     }
   }
-  requestAnimationFrame(draw);
+  if (petals.length > 0) requestAnimationFrame(draw);
+  else drawing = false;
 }
-if (!reduceMotion) draw();
+if (!reduceMotion) { drawing = true; draw(); }
 </script>
 </body>
 </html>
