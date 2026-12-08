@@ -81,7 +81,7 @@
   .stage-wrap {
     position: relative;
     width: 100%; max-width: 920px;
-    aspect-ratio: 900 / 640;
+    aspect-ratio: 900 / 675;
     border: 2px solid var(--gold);
     border-radius: 10px;
     overflow: hidden;
@@ -212,7 +212,7 @@
 </div>
 
 <div class="stage-wrap">
-  <canvas id="game" width="900" height="640"></canvas>
+  <canvas id="game" width="900" height="675"></canvas>
 
   <!-- Rules / Intro Overlay -->
   <div class="overlay show" id="rulesOverlay">
@@ -882,22 +882,25 @@ function drawPlayer(p, label, t) {
 }
 
 function drawSangeetLounge(t) {
-  // Dedicated Sangeet VIP Lounge at y = 540..640 (completely outside the 0..540 arena!)
+  // Dedicated Sangeet VIP Lounge at y = 540..675 (outside the 0..540 arena)
   ctx.save();
-  const lg = ctx.createLinearGradient(0, 540, 0, 640);
-  lg.addColorStop(0, "#1a040b");
-  lg.addColorStop(1, "#2d0713");
+  const lg = ctx.createLinearGradient(0, 540, 0, 675);
+  lg.addColorStop(0, "#1c040c");
+  lg.addColorStop(1, "#330816");
   ctx.fillStyle = lg;
-  ctx.fillRect(0, 540, 900, 100);
+  ctx.fillRect(0, 540, 900, 135);
 
-  // Gold divider & fairy lights
-  ctx.strokeStyle = "rgba(217,164,65,.55)";
+  // Wooden dance floor strip
+  ctx.fillStyle = "#2b0d0a";
+  ctx.fillRect(0, 658, 900, 17);
+  ctx.strokeStyle = "rgba(217,164,65,.6)";
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(0, 540); ctx.lineTo(900, 540); ctx.stroke();
-  for (let x = 25; x < 890; x += 38) {
+
+  for (let x = 25; x < 890; x += 36) {
     const glow = 0.45 + 0.55 * Math.sin(t * 0.005 + x);
-    ctx.fillStyle = x % 76 === 25 ? `rgba(255,190,60,${glow})` : `rgba(244,114,182,${glow})`;
-    ctx.beginPath(); ctx.arc(x, 547, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = x % 72 === 25 ? `rgba(255,190,60,${glow})` : `rgba(244,114,182,${glow})`;
+    ctx.beginPath(); ctx.arc(x, 548, 3.2, 0, Math.PI * 2); ctx.fill();
   }
 
   if (danceMode) {
@@ -905,138 +908,252 @@ function drawSangeetLounge(t) {
     for (let i = 0; i < 3; i++) {
       ctx.fillStyle = cols[i];
       const sx = 180 + i * 260 + Math.sin(t * 0.004 + i) * 70;
-      ctx.beginPath(); ctx.moveTo(450, 20); ctx.lineTo(sx - 100, 635); ctx.lineTo(sx + 100, 635); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(450, 20); ctx.lineTo(sx - 110, 668); ctx.lineTo(sx + 110, 668); ctx.closePath(); ctx.fill();
     }
   }
 
-  const floorY = 632;
-  const bounce = (phase) => danceMode ? Math.abs(Math.sin(t * 0.012 + phase)) * -8 : Math.sin(t * 0.004 + phase) * 1.5;
+  const floorY = 660;
+  const bounce = (phase) => danceMode ? Math.abs(Math.sin(t * 0.012 + phase)) * -9 : Math.sin(t * 0.004 + phase) * 1.5;
 
-  const drawHumanNpc = (x, w, h, shirt, hair, name, action, phase, extraFn) => {
+  // Helper for realistic shaded human NPCs (NO text descriptions — behavior speaks for itself!)
+  const drawHumanNpc = (x, w, h, shirt, pants, hair, name, phase, opts = {}) => {
     const by = floorY - h + bounce(phase);
+    const headR = opts.headR || 10.5;
+    const headY = by + headR;
+    const torsoTop = headY + headR + 2;
+    const torsoH = Math.max(14, h * 0.42);
+    const legTop = torsoTop + torsoH;
+    const legH = floorY - legTop;
+
     ctx.save();
-    // Legs
-    ctx.fillStyle = "#1e293b";
-    ctx.fillRect(x - w * 0.28, floorY - 10, 4, 10);
-    ctx.fillRect(x + w * 0.1, floorY - 10, 4, 10);
-    // Torso
+    // Soft floor shadow
+    ctx.fillStyle = "rgba(0,0,0,.35)";
+    ctx.beginPath(); ctx.ellipse(x, floorY + 1, w * 0.6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Legs + shoes
+    ctx.fillStyle = pants;
+    ctx.fillRect(x - w * 0.3, legTop, w * 0.24, Math.max(6, legH - 3));
+    ctx.fillRect(x + w * 0.06, legTop, w * 0.24, Math.max(6, legH - 3));
+    ctx.fillStyle = "#111";
+    ctx.fillRect(x - w * 0.32, floorY - 4, w * 0.28, 4);
+    ctx.fillRect(x + w * 0.06, floorY - 4, w * 0.28, 4);
+
+    // Shaded torso / outfit
+    const tg = ctx.createLinearGradient(x - w / 2, torsoTop, x + w / 2, torsoTop + torsoH);
+    tg.addColorStop(0, shirt);
+    tg.addColorStop(1, "rgba(0,0,0,.35)");
     ctx.fillStyle = shirt;
-    ctx.fillRect(x - w / 2, by + 13, w, h - 22);
-    // Arms
-    ctx.strokeStyle = "#eab38f"; ctx.lineWidth = 3; ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(x - w / 2, by + 16); ctx.lineTo(x - w / 2 - 5, by + 25);
-    ctx.moveTo(x + w / 2, by + 16); ctx.lineTo(x + w / 2 + 5, by + 25);
+    ctx.roundRect ? ctx.roundRect(x - w / 2, torsoTop, w, torsoH, 5) : ctx.rect(x - w / 2, torsoTop, w, torsoH);
+    ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,.18)";
+    ctx.fillRect(x, torsoTop + 2, w / 2 - 1, torsoH - 4);
+
+    // Neck
+    ctx.fillStyle = "#d99b76";
+    ctx.fillRect(x - 3, headY + headR - 2, 6, 6);
+
+    // Throat puff (for Divya storing rasgullas like a monkey!)
+    if (opts.throatPuff) {
+      const puff = 6.5 + Math.sin(t * 0.008) * 1.2;
+      ctx.fillStyle = "#e8ad88";
+      ctx.beginPath(); ctx.ellipse(x, headY + headR + 2, puff, puff * 0.78, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Arms & hands
+    ctx.strokeStyle = shirt; ctx.lineWidth = 4.5; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2 + 1, torsoTop + 4);
+    ctx.lineTo(opts.leftArmX ?? (x - w / 2 - 6), opts.leftArmY ?? (torsoTop + 16));
+    ctx.moveTo(x + w / 2 - 1, torsoTop + 4);
+    ctx.lineTo(opts.rightArmX ?? (x + w / 2 + 6), opts.rightArmY ?? (torsoTop + 16));
     ctx.stroke();
-    // Head
     ctx.fillStyle = "#eab38f";
-    ctx.beginPath(); ctx.arc(x, by + 7, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(opts.leftArmX ?? (x - w / 2 - 6), opts.leftArmY ?? (torsoTop + 16), 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(opts.rightArmX ?? (x + w / 2 + 6), opts.rightArmY ?? (torsoTop + 16), 3, 0, Math.PI * 2); ctx.fill();
+
+    // Head with realistic shading
+    const hg = ctx.createRadialGradient(x - 3, headY - 3, 2, x, headY, headR);
+    hg.addColorStop(0, "#f5c6a5");
+    hg.addColorStop(1, "#c9855e");
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.arc(x, headY, headR, 0, Math.PI * 2); ctx.fill();
+
+    // Puffed monkey cheeks if eating rasgulla
+    if (opts.cheekPuff) {
+      ctx.fillStyle = "#eab08c";
+      ctx.beginPath(); ctx.arc(x - 6, headY + 3, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 6, headY + 3, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Hair
     ctx.fillStyle = hair;
-    ctx.beginPath(); ctx.arc(x, by + 5, 7.8, Math.PI, 0); ctx.fill();
-    if (danceMode) drawKalaChasma(x, by + 6, 14);
-    if (extraFn) extraFn(x, by);
-    // Name + Action badge
+    ctx.beginPath(); ctx.arc(x, headY - 2, headR + 0.6, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+
+    // Eyes, eyebrows & mouth
+    if (danceMode) {
+      drawKalaChasma(x, headY - 1, headR * 1.7);
+    } else {
+      ctx.fillStyle = "#1f2937";
+      ctx.beginPath(); ctx.arc(x - 3.5, headY - 1, 1.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 3.5, headY - 1, 1.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(x - 3.9, headY - 1.6, 0.7, 0.7);
+      ctx.fillRect(x + 3.1, headY - 1.6, 0.7, 0.7);
+      ctx.strokeStyle = "#7c2d12"; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      if (opts.mouthOpen) {
+        ctx.arc(x, headY + 4, 2.6, 0, Math.PI * 2);
+      } else {
+        ctx.arc(x, headY + 3, 3, 0.15, Math.PI - 0.15);
+      }
+      ctx.stroke();
+    }
+
+    if (opts.extra) opts.extra(x, by, headY, torsoTop);
+
+    // Name only (no description!)
     ctx.fillStyle = "#fde68a";
-    ctx.font = "bold 10px Georgia, serif";
+    ctx.font = "bold 11px Georgia, serif";
     ctx.textAlign = "center";
-    ctx.fillText(name, x, by - 14);
-    ctx.fillStyle = "rgba(251,243,228,.75)";
-    ctx.font = "9px sans-serif";
-    ctx.fillText(action, x, by - 4);
+    ctx.fillText(name, x, by - 7);
     ctx.restore();
   };
 
-  // Lounge title badge
-  ctx.fillStyle = "rgba(243,212,136,.7)";
-  ctx.font = "bold 10px Georgia, serif";
-  ctx.textAlign = "left";
-  ctx.fillText("SANGEET VIP LOUNGE", 14, 558);
-
-  // 1. Divya (bulky)
-  drawHumanNpc(75, 28, 42, "#db2777", "#1f2937", "Divya", "Vibing 💃", 0.2);
-
-  // 2. Girish (self-obsessed, emerald-teal & gold suit + mirror)
-  drawHumanNpc(165, 16, 42, "#0f766e", "#111827", "Girish", "Mirror check ✨", 0.7, (x, by) => {
-    ctx.fillStyle = "#facc15"; ctx.fillRect(x + 2, by + 16, 4, 4);
-    ctx.fillStyle = "#bae6fd"; ctx.fillRect(x + 11, by + 9, 6, 8);
-    if (Math.sin(t * 0.006) > 0) { ctx.font = "10px sans-serif"; ctx.fillText("✨", x + 16, by + 4); }
+  // 1. Divya (bulky, holding plate of white rasgullas, eating & storing in puffed cheeks/throat like a monkey!)
+  const chew = Math.sin(t * 0.008) > 0;
+  drawHumanNpc(78, 34, 62, "#be185d", "#1e293b", "#111827", "Divya", 0.2, {
+    headR: 11.5,
+    cheekPuff: true,
+    throatPuff: true,
+    mouthOpen: chew,
+    leftArmX: 60, leftArmY: 632,
+    rightArmX: 84, rightArmY: chew ? 614 : 624,
+    extra: (x, by, headY) => {
+      // Plate with white rasgullas in left hand
+      ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.ellipse(58, 633, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(53, 630, 3.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(60, 629, 3.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(57, 626, 3.5, 0, Math.PI * 2); ctx.fill();
+      // White rasgulla in right hand going into mouth
+      ctx.beginPath(); ctx.arc(84, chew ? 612 : 622, 3.6, 0, Math.PI * 2); ctx.fill();
+    }
   });
 
-  // 3. Jayesh (wearing Girish's exact clothes!)
-  drawHumanNpc(255, 16, 42, "#0f766e", "#111827", "Jayesh", "Girish's fit 👀", 1.1, (x, by) => {
-    ctx.fillStyle = "#facc15"; ctx.fillRect(x + 2, by + 16, 4, 4);
+  // 2. Girish (self-obsessed, emerald-teal & gold suit, holding mirror up & admiring himself)
+  drawHumanNpc(168, 22, 62, "#0f766e", "#0f172a", "#111827", "Girish", 0.7, {
+    rightArmX: 185, rightArmY: 612,
+    extra: (x, by, headY, torsoTop) => {
+      ctx.fillStyle = "#facc15"; ctx.fillRect(x + 3, torsoTop + 5, 5, 4); // gold pocket square
+      // Oval silver mirror
+      ctx.fillStyle = "#cbd5e1"; ctx.beginPath(); ctx.ellipse(x + 18, headY + 2, 5.5, 7.5, -0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#bae6fd"; ctx.beginPath(); ctx.ellipse(x + 18, headY + 2, 4, 6, -0.2, 0, Math.PI * 2); ctx.fill();
+      if (Math.sin(t * 0.006) > 0) { ctx.font = "11px sans-serif"; ctx.fillText("✨", x + 22, headY - 8); }
+    }
+  });
+
+  // 3. Jayesh (wearing Girish's exact emerald-teal & gold suit!)
+  drawHumanNpc(255, 22, 62, "#0f766e", "#0f172a", "#111827", "Jayesh", 1.1, {
+    extra: (x, by, headY, torsoTop) => {
+      ctx.fillStyle = "#facc15"; ctx.fillRect(x + 3, torsoTop + 5, 5, 4);
+    }
   });
 
   // 4. Pritish (short height)
-  drawHumanNpc(340, 15, 28, "#7c3aed", "#111827", "Pritish", "Short king 👑", 1.5);
+  drawHumanNpc(335, 19, 40, "#7c3aed", "#1e293b", "#111827", "Pritish", 1.5, { headR: 9 });
 
-  // 5. Samiksha (RED hair, smaller than Pritish, lying on a big table!)
-  const tblX = 395, tblY = 602, tblW = 125, tblH = 30;
+  // 5. Samiksha (RED hair, smaller than Pritish, lying on a big banquet table!)
+  const tblX = 385, tblY = 626, tblW = 135, tblH = 34;
   ctx.fillStyle = "#78350f"; ctx.fillRect(tblX, tblY, tblW, 6);
-  ctx.fillRect(tblX + 10, tblY + 6, 5, tblH - 6); ctx.fillRect(tblX + tblW - 15, tblY + 6, 5, tblH - 6);
-  ctx.fillStyle = "#9f1239"; ctx.fillRect(tblX + 5, tblY + 6, tblW - 10, 8);
-  const sy = tblY - 8 + (danceMode ? Math.abs(Math.sin(t * 0.012)) * -4 : 0);
-  ctx.fillStyle = "#f43f5e"; ctx.fillRect(tblX + 42, sy + 1, 20, 7); // small body lying on table
-  ctx.fillStyle = "#eab38f"; ctx.beginPath(); ctx.arc(tblX + 68, sy + 4, 5.5, 0, Math.PI * 2); ctx.fill();
-  // RED hair!
+  ctx.fillRect(tblX + 12, tblY + 6, 6, tblH - 6); ctx.fillRect(tblX + tblW - 18, tblY + 6, 6, tblH - 6);
+  ctx.fillStyle = "#9f1239"; ctx.fillRect(tblX + 6, tblY + 6, tblW - 12, 10);
+  const sy = tblY - 9 + (danceMode ? Math.abs(Math.sin(t * 0.012)) * -4 : 0);
+  // Lying body (shorter than Pritish's 40px height!)
+  ctx.fillStyle = "#f43f5e";
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(tblX + 44, sy + 1, 22, 8, 3) : ctx.rect(tblX + 44, sy + 1, 22, 8); ctx.fill();
+  ctx.fillStyle = "#1e293b"; ctx.fillRect(tblX + 33, sy + 2, 12, 6); // legs
+  ctx.fillStyle = "#eab38f"; ctx.beginPath(); ctx.arc(tblX + 72, sy + 4, 6.5, 0, Math.PI * 2); ctx.fill();
+  // Vibrant RED hair!
   ctx.fillStyle = "#dc2626";
-  ctx.beginPath(); ctx.arc(tblX + 71, sy + 3, 6.5, -1.2, 1.5); ctx.fill();
-  ctx.fillRect(tblX + 72, sy + 1, 8, 5);
-  if (danceMode) drawKalaChasma(tblX + 68, sy + 3, 10);
-  ctx.fillStyle = "#fde68a"; ctx.font = "bold 10px Georgia, serif"; ctx.textAlign = "center";
-  ctx.fillText("Samiksha", tblX + 62, sy - 14);
-  ctx.fillStyle = "rgba(251,243,228,.75)"; ctx.font = "9px sans-serif";
-  ctx.fillText("Red hair · on table", tblX + 62, sy - 4);
+  ctx.beginPath(); ctx.arc(tblX + 75, sy + 3, 7.5, -1.2, 1.5); ctx.fill();
+  ctx.fillRect(tblX + 76, sy + 1, 11, 6);
+  if (danceMode) drawKalaChasma(tblX + 72, sy + 3, 11);
+  ctx.fillStyle = "#fde68a"; ctx.font = "bold 11px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText("Samiksha", tblX + 64, sy - 9);
 
-  // 6. Rio (sitting on a bench, headphones + music notes, holding whisky glass!)
-  const bx = 560, by = 608;
-  ctx.fillStyle = "#92400e"; ctx.fillRect(bx, by, 72, 6); // bench seat
-  ctx.fillRect(bx + 6, by + 6, 5, 18); ctx.fillRect(bx + 61, by + 6, 5, 18); // bench legs
-  ctx.fillRect(bx, by - 14, 72, 5); // backrest
-  const ry = by - 22 + (danceMode ? Math.abs(Math.sin(t * 0.012)) * -4 : 0);
-  ctx.fillStyle = "#334155"; ctx.fillRect(bx + 27, ry + 11, 16, 14); // torso sitting
-  ctx.fillStyle = "#eab38f"; ctx.beginPath(); ctx.arc(bx + 35, ry + 6, 7.5, 0, Math.PI * 2); ctx.fill();
+  // 6. Rio (sitting on bench, headphones + floating music notes, holding whisky glass!)
+  const bx = 555, by = 630;
+  ctx.fillStyle = "#92400e"; ctx.fillRect(bx, by, 84, 7); // bench seat
+  ctx.fillRect(bx + 8, by + 7, 6, 23); ctx.fillRect(bx + 70, by + 7, 6, 23); // bench legs
+  ctx.fillRect(bx, by - 18, 84, 6); // backrest
+  const ry = by - 28 + (danceMode ? Math.abs(Math.sin(t * 0.012)) * -4 : 0);
+  ctx.fillStyle = "#1e293b"; ctx.fillRect(bx + 32, by - 3, 18, 12); // seated legs
+  ctx.fillStyle = "#334155";
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx + 31, ry + 13, 20, 18, 4) : ctx.rect(bx + 31, ry + 13, 20, 18); ctx.fill();
+  // Head
+  const rhg = ctx.createRadialGradient(bx + 39, ry + 5, 2, bx + 41, ry + 7, 9);
+  rhg.addColorStop(0, "#f5c6a5"); rhg.addColorStop(1, "#c9855e");
+  ctx.fillStyle = rhg; ctx.beginPath(); ctx.arc(bx + 41, ry + 7, 9, 0, Math.PI * 2); ctx.fill();
   // Headphones
-  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.arc(bx + 35, ry + 5, 8.5, Math.PI, 0); ctx.stroke();
-  ctx.fillStyle = "#0ea5e9"; ctx.fillRect(bx + 25, ry + 3, 4, 7); ctx.fillRect(bx + 41, ry + 3, 4, 7);
-  if (danceMode) drawKalaChasma(bx + 35, ry + 5, 13);
-  // Whisky glass in hand
-  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(bx + 47, ry + 12, 7, 9);
-  ctx.fillStyle = "#d97706"; ctx.fillRect(bx + 48, ry + 16, 5, 4);
-  // Floating music notes
-  const noteY = ry - 2 - ((t * 0.02) % 10);
-  ctx.fillStyle = "#fde047"; ctx.font = "10px sans-serif"; ctx.fillText("🎵", bx + 53, noteY);
-  ctx.fillStyle = "#fde68a"; ctx.font = "bold 10px Georgia, serif"; ctx.textAlign = "center";
-  ctx.fillText("Rio", bx + 36, ry - 16);
-  ctx.fillStyle = "rgba(251,243,228,.75)"; ctx.font = "9px sans-serif";
-  ctx.fillText("Whisky & beats 🥃🎧", bx + 36, ry - 6);
+  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 2.8;
+  ctx.beginPath(); ctx.arc(bx + 41, ry + 6, 10, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = "#0ea5e9"; ctx.fillRect(bx + 29, ry + 3, 4.5, 8); ctx.fillRect(bx + 48.5, ry + 3, 4.5, 8);
+  if (danceMode) drawKalaChasma(bx + 41, ry + 6, 15);
+  else {
+    ctx.fillStyle = "#1f2937";
+    ctx.beginPath(); ctx.arc(bx + 38, ry + 6, 1.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(bx + 44, ry + 6, 1.2, 0, Math.PI * 2); ctx.fill();
+  }
+  // Whisky glass with amber whisky & ice
+  ctx.fillStyle = "rgba(255,255,255,.38)"; ctx.fillRect(bx + 56, ry + 15, 9, 11);
+  ctx.fillStyle = "#d97706"; ctx.fillRect(bx + 57, ry + 20, 7, 5);
+  ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fillRect(bx + 58, ry + 19, 3, 3);
+  const noteY = ry - 2 - ((t * 0.02) % 12);
+  ctx.fillStyle = "#fde047"; ctx.font = "11px sans-serif"; ctx.fillText("🎵", bx + 62, noteY);
+  ctx.fillStyle = "#fde68a"; ctx.font = "bold 11px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText("Rio", bx + 42, ry - 10);
 
-  // 7. Crystal (white fur cat lying cozily near Rio's bench!)
-  const cxCat = 695, cyCat = 626 + (danceMode ? Math.abs(Math.sin(t * 0.012)) * -4 : 0);
+  // 7. Crystal (fluffy white fur cat lying cozily near Rio's bench!)
+  const cxCat = 708, cyCat = 651 + (danceMode ? Math.abs(Math.sin(t * 0.012)) * -4 : 0);
+  ctx.fillStyle = "rgba(0,0,0,.3)";
+  ctx.beginPath(); ctx.ellipse(cxCat, floorY, 20, 3.5, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = "#f8fafc";
-  ctx.beginPath(); ctx.ellipse(cxCat, cyCat, 15, 7, 0, 0, Math.PI * 2); ctx.fill(); // fluffy body
-  ctx.beginPath(); ctx.arc(cxCat - 12, cyCat - 4, 6.5, 0, Math.PI * 2); ctx.fill(); // cat head
-  // Cat ears
-  ctx.beginPath(); ctx.moveTo(cxCat - 17, cyCat - 8); ctx.lineTo(cxCat - 15, cyCat - 14); ctx.lineTo(cxCat - 12, cyCat - 9); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(cxCat - 12, cyCat - 9); ctx.lineTo(cxCat - 9, cyCat - 14); ctx.lineTo(cxCat - 7, cyCat - 8); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cxCat, cyCat, 18, 9, 0, 0, Math.PI * 2); ctx.fill(); // fluffy body
+  ctx.beginPath(); ctx.arc(cxCat - 14, cyCat - 5, 8, 0, Math.PI * 2); ctx.fill(); // head
+  // Cat ears + pink inner ears
+  ctx.beginPath(); ctx.moveTo(cxCat - 20, cyCat - 10); ctx.lineTo(cxCat - 17, cyCat - 18); ctx.lineTo(cxCat - 13, cyCat - 11); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cxCat - 13, cyCat - 11); ctx.lineTo(cxCat - 10, cyCat - 18); ctx.lineTo(cxCat - 7, cyCat - 10); ctx.fill();
+  ctx.fillStyle = "#fda4af";
+  ctx.beginPath(); ctx.moveTo(cxCat - 18.5, cyCat - 11); ctx.lineTo(cxCat - 17, cyCat - 15.5); ctx.lineTo(cxCat - 14.5, cyCat - 11); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cxCat - 12, cyCat - 11); ctx.lineTo(cxCat - 10, cyCat - 15.5); ctx.lineTo(cxCat - 8.5, cyCat - 11); ctx.fill();
   // Curled tail
-  ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 3; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(cxCat + 14, cyCat); ctx.quadraticCurveTo(cxCat + 24, cyCat - 8, cxCat + 18, cyCat - 12); ctx.stroke();
-  if (danceMode) drawKalaChasma(cxCat - 12, cyCat - 4, 10);
-  ctx.fillStyle = "#fde68a"; ctx.font = "bold 10px Georgia, serif"; ctx.textAlign = "center";
-  ctx.fillText("Crystal", cxCat, cyCat - 23);
-  ctx.fillStyle = "rgba(251,243,228,.75)"; ctx.font = "9px sans-serif";
-  ctx.fillText("White fur cat 🐱", cxCat, cyCat - 14);
+  ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(cxCat + 16, cyCat); ctx.quadraticCurveTo(cxCat + 28, cyCat - 10, cxCat + 20, cyCat - 15); ctx.stroke();
+  if (danceMode) drawKalaChasma(cxCat - 14, cyCat - 5, 12);
+  else {
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.arc(cxCat - 16.5, cyCat - 6, 1.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cxCat - 11.5, cyCat - 6, 1.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fb7185";
+    ctx.beginPath(); ctx.arc(cxCat - 14, cyCat - 3.5, 1.3, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = "#fde68a"; ctx.font = "bold 11px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText("Crystal", cxCat - 2, cyCat - 23);
 
-  // 8. Aditi (drunk & vomiting on the right lounge wall!)
-  ctx.fillStyle = "#4d101b"; ctx.fillRect(880, 540, 20, 100); // right lounge wall
-  drawHumanNpc(835, 16, 38, "#f59e0b", "#1f2937", "Aditi", "Drunk · sick 🤢", 2.0, (x, by) => {
-    const sick = !danceMode && Math.sin(t * 0.003) > -0.1;
-    if (sick) {
-      ctx.fillStyle = "#84cc16";
-      ctx.beginPath(); ctx.moveTo(x + 6, by + 10); ctx.lineTo(880, by + 18); ctx.lineTo(880, by + 30); ctx.closePath(); ctx.fill();
-      ctx.fillRect(875, by + 18, 5, 22);
+  // 8. Aditi (drunk with bottle, vomiting on the right lounge wall!)
+  ctx.fillStyle = "#4d101b"; ctx.fillRect(880, 540, 20, 135);
+  drawHumanNpc(834, 21, 56, "#f59e0b", "#1e293b", "#1f2937", "Aditi", 2.0, {
+    leftArmX: 818, leftArmY: 632,
+    extra: (x, by, headY) => {
+      // Bottle in left hand
+      ctx.fillStyle = "#166534"; ctx.fillRect(814, 624, 5, 12);
+      const sick = !danceMode && Math.sin(t * 0.003) > -0.1;
+      if (sick) {
+        ctx.fillStyle = "#84cc16";
+        ctx.beginPath(); ctx.moveTo(x + 7, headY + 4); ctx.lineTo(880, headY + 14); ctx.lineTo(880, headY + 28); ctx.closePath(); ctx.fill();
+        ctx.fillRect(874, headY + 14, 6, 32);
+      }
     }
   });
 
@@ -1044,12 +1161,12 @@ function drawSangeetLounge(t) {
 }
 
 function render(t) {
-  ctx.clearRect(0, 0, 900, 640);
+  ctx.clearRect(0, 0, 900, 675);
   const bg = ctx.createLinearGradient(0, 0, 0, 540);
   bg.addColorStop(0, "#2b0610");
   bg.addColorStop(1, "#120206");
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 900, 640);
+  ctx.fillRect(0, 0, 900, 675);
 
   if (!state) return;
   const L = LEVELS[levelIdx];
@@ -1057,13 +1174,12 @@ function render(t) {
   if (L.isSangeet) {
     drawSangeetLounge(t);
   } else {
-    // Sleek Shubho Bibaho footer strip on Levels 2 & 3
     ctx.fillStyle = "#180309";
-    ctx.fillRect(0, 540, 900, 100);
+    ctx.fillRect(0, 540, 900, 135);
     ctx.fillStyle = "rgba(217,164,65,.45)";
     ctx.font = "14px Georgia, serif";
     ctx.textAlign = "center";
-    ctx.fillText("॥ শুভ বিবাহ · Walk together to the Mandap Doors to unlock your Wedding Coupon ॥", 450, 595);
+    ctx.fillText("॥ শুভ বিবাহ · Walk together to the Mandap Doors to unlock your Wedding Coupon ॥", 450, 610);
   }
 
   // Doors
