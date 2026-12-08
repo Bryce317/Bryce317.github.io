@@ -81,7 +81,7 @@
   .stage-wrap {
     position: relative;
     width: 100%; max-width: 920px;
-    aspect-ratio: 900 / 540;
+    aspect-ratio: 900 / 640;
     border: 2px solid var(--gold);
     border-radius: 10px;
     overflow: hidden;
@@ -212,7 +212,7 @@
 </div>
 
 <div class="stage-wrap">
-  <canvas id="game" width="900" height="540"></canvas>
+  <canvas id="game" width="900" height="640"></canvas>
 
   <!-- Rules / Intro Overlay -->
   <div class="overlay show" id="rulesOverlay">
@@ -771,26 +771,88 @@ function drawKalaChasma(cx, cy, w) {
   ctx.restore();
 }
 
+function drawAura(cx, bottomY, isFire, t) {
+  ctx.save();
+  const baseCol = isFire ? "rgba(255,60,20," : "rgba(56,189,248,";
+  const coreCol = isFire ? "rgba(255,210,70," : "rgba(186,230,253,";
+  // 3 flickering Goku-style ki flame layers
+  for (let layer = 0; layer < 3; layer++) {
+    const scale = 1 + layer * 0.22;
+    const alpha = 0.28 - layer * 0.07;
+    ctx.fillStyle = (layer === 0 ? coreCol : baseCol) + alpha + ")";
+    ctx.beginPath();
+    ctx.moveTo(cx - 22 * scale, bottomY);
+    for (let i = -3; i <= 3; i++) {
+      const wave = Math.sin(t * 0.015 + i * 1.7 + layer) * 5;
+      const tipY = bottomY - (48 - Math.abs(i) * 6) * scale + wave;
+      ctx.lineTo(cx + i * 7 * scale, tipY);
+    }
+    ctx.lineTo(cx + 22 * scale, bottomY);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Rising ki sparks
+  for (let s = 0; s < 4; s++) {
+    const prog = ((t * 0.002 + s * 0.27) % 1);
+    const sx = cx + Math.sin(s * 3.1 + t * 0.008) * 18;
+    const sy = bottomY - prog * 54;
+    ctx.fillStyle = (isFire ? "#fde047" : "#e0f2fe");
+    ctx.globalAlpha = 1 - prog;
+    ctx.fillRect(sx, sy, 2.5, 5);
+  }
+  ctx.restore();
+}
+
 function drawPlayer(p, label, t) {
   if (p.dead) return;
   ctx.save();
   const danceBounce = danceMode ? Math.abs(Math.sin(t * 0.012)) * -10 : 0;
-  const danceTilt = danceMode ? Math.sin(t * 0.012) * 0.08 : 0;
+  const danceTilt = danceMode ? Math.sin(t * 0.012) * 0.07 : 0;
   const px = p.x, py = p.y + danceBounce;
   const cx = px + p.w / 2, headY = py + 12, r = 13;
+  const isFire = p.type === "fire";
+  const walkSwing = Math.abs(p.vx) > 0.3 ? Math.sin(t * 0.025) * 4 : (danceMode ? Math.sin(t * 0.015) * 4 : 0);
+
+  // Goku-style Ki Aura behind the character
+  drawAura(cx, py + p.h + 2, isFire, t);
+
   ctx.translate(cx, py + p.h);
   ctx.rotate(danceTilt);
   ctx.translate(-cx, -(py + p.h));
 
-  const c1 = p.type === "fire" ? "#ff7a3d" : "#38bdf8";
-  const c2 = p.type === "fire" ? "#b91c1c" : "#0284c7";
-  ctx.shadowColor = c1;
-  ctx.shadowBlur = 12;
-  // Body
-  ctx.fillStyle = c2;
-  ctx.fillRect(px + 4, py + 22, p.w - 8, p.h - 22);
+  const c1 = isFire ? "#ff5722" : "#38bdf8";
+  const outfit = isFire ? "#fbf3e4" : "#9f1239"; // Ivory sherwani for Ankit, crimson saree/lehenga for Sayani
+  const trim = "#d9a441";
+
+  // Legs (walking animation)
+  ctx.fillStyle = isFire ? "#7f1d1d" : "#881337";
+  ctx.fillRect(cx - 6, py + 33 + walkSwing * 0.4, 4.5, 9);
+  ctx.fillRect(cx + 1.5, py + 33 - walkSwing * 0.4, 4.5, 9);
+
+  // Human torso (Sherwani for Bhaiya, Lehenga/Saree for Di)
+  ctx.fillStyle = outfit;
+  ctx.beginPath();
+  if (isFire) {
+    ctx.roundRect ? ctx.roundRect(cx - 9, py + 21, 18, 15, 4) : ctx.rect(cx - 9, py + 21, 18, 15);
+  } else {
+    ctx.moveTo(cx - 7, py + 21); ctx.lineTo(cx + 7, py + 21);
+    ctx.lineTo(cx + 11, py + 36); ctx.lineTo(cx - 11, py + 36);
+    ctx.closePath();
+  }
+  ctx.fill();
+  // Gold wedding stole / border
+  ctx.strokeStyle = trim; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx - 4, py + 22); ctx.lineTo(cx + 4, py + 35); ctx.stroke();
+
+  // Arms
+  ctx.strokeStyle = "#eab38f"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(cx - 8, py + 23); ctx.lineTo(cx - 13, py + 30 - walkSwing);
+  ctx.moveTo(cx + 8, py + 23); ctx.lineTo(cx + 13, py + 30 + walkSwing);
+  ctx.stroke();
+
   // Circular Face Photo
-  const faceImg = p.type === "fire" ? ankitFace : sayaniFace;
+  const faceImg = isFire ? ankitFace : sayaniFace;
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, headY, r, 0, Math.PI * 2);
@@ -802,9 +864,9 @@ function drawPlayer(p, label, t) {
     ctx.fillRect(cx - r, headY - r, r * 2, r * 2);
   }
   ctx.restore();
-  // Glowing ring around face
+  // Glowing aura ring around face
   ctx.strokeStyle = c1;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.arc(cx, headY, r, 0, Math.PI * 2);
   ctx.stroke();
@@ -812,105 +874,169 @@ function drawPlayer(p, label, t) {
   if (danceMode) drawKalaChasma(cx, headY - 1, 20);
 
   // Name tag
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = "rgba(251,243,228,.92)";
+  ctx.fillStyle = "rgba(251,243,228,.95)";
   ctx.font = "bold 11px Georgia, serif";
   ctx.textAlign = "center";
-  ctx.fillText(label, cx, py - 5);
+  ctx.fillText(label, cx, py - 7);
   ctx.restore();
 }
 
-function drawSangeetScene(t) {
-  // Fairy lights & Sangeet banner
+function drawSangeetLounge(t) {
+  // Dedicated Sangeet VIP Lounge at y = 540..640 (completely outside the 0..540 arena!)
   ctx.save();
-  for (let x = 40; x < 880; x += 45) {
-    const glow = 0.5 + 0.5 * Math.sin(t * 0.005 + x);
-    ctx.fillStyle = x % 90 === 40 ? `rgba(255,190,60,${glow})` : `rgba(244,114,182,${glow})`;
-    ctx.beginPath(); ctx.arc(x, 30 + Math.sin(x * 0.05) * 6, 3.5, 0, Math.PI * 2); ctx.fill();
+  const lg = ctx.createLinearGradient(0, 540, 0, 640);
+  lg.addColorStop(0, "#1a040b");
+  lg.addColorStop(1, "#2d0713");
+  ctx.fillStyle = lg;
+  ctx.fillRect(0, 540, 900, 100);
+
+  // Gold divider & fairy lights
+  ctx.strokeStyle = "rgba(217,164,65,.55)";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, 540); ctx.lineTo(900, 540); ctx.stroke();
+  for (let x = 25; x < 890; x += 38) {
+    const glow = 0.45 + 0.55 * Math.sin(t * 0.005 + x);
+    ctx.fillStyle = x % 76 === 25 ? `rgba(255,190,60,${glow})` : `rgba(244,114,182,${glow})`;
+    ctx.beginPath(); ctx.arc(x, 547, 3, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.fillStyle = "rgba(243,212,136,.32)";
-  ctx.font = "bold 13px Georgia, serif";
-  ctx.textAlign = "center";
-  ctx.fillText("✨ SANGEET NIGHT · PARTY ZONE ✨", 450, 56);
 
   if (danceMode) {
-    // Disco spotlights for Kala Chasma dance
-    const cols = ["rgba(236,72,153,.14)", "rgba(56,189,248,.14)", "rgba(250,204,21,.14)"];
+    const cols = ["rgba(236,72,153,.16)", "rgba(56,189,248,.16)", "rgba(250,204,21,.16)"];
     for (let i = 0; i < 3; i++) {
       ctx.fillStyle = cols[i];
-      const sx = 200 + i * 250 + Math.sin(t * 0.004 + i) * 70;
-      ctx.beginPath(); ctx.moveTo(450, 20); ctx.lineTo(sx - 90, 505); ctx.lineTo(sx + 90, 505); ctx.closePath(); ctx.fill();
+      const sx = 180 + i * 260 + Math.sin(t * 0.004 + i) * 70;
+      ctx.beginPath(); ctx.moveTo(450, 20); ctx.lineTo(sx - 100, 635); ctx.lineTo(sx + 100, 635); ctx.closePath(); ctx.fill();
     }
   }
 
-  const bounce = (phase) => danceMode ? Math.abs(Math.sin(t * 0.012 + phase)) * -9 : Math.sin(t * 0.004 + phase) * 2;
-  const drawNpc = (x, groundY, w, h, shirt, hair, name, phase, extraFn) => {
-    const by = groundY - h + bounce(phase);
+  const floorY = 632;
+  const bounce = (phase) => danceMode ? Math.abs(Math.sin(t * 0.012 + phase)) * -8 : Math.sin(t * 0.004 + phase) * 1.5;
+
+  const drawHumanNpc = (x, w, h, shirt, hair, name, action, phase, extraFn) => {
+    const by = floorY - h + bounce(phase);
     ctx.save();
-    // Body
+    // Legs
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(x - w * 0.28, floorY - 10, 4, 10);
+    ctx.fillRect(x + w * 0.1, floorY - 10, 4, 10);
+    // Torso
     ctx.fillStyle = shirt;
-    ctx.fillRect(x - w / 2, by + 12, w, h - 12);
+    ctx.fillRect(x - w / 2, by + 13, w, h - 22);
+    // Arms
+    ctx.strokeStyle = "#eab38f"; ctx.lineWidth = 3; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2, by + 16); ctx.lineTo(x - w / 2 - 5, by + 25);
+    ctx.moveTo(x + w / 2, by + 16); ctx.lineTo(x + w / 2 + 5, by + 25);
+    ctx.stroke();
     // Head
     ctx.fillStyle = "#eab38f";
-    ctx.beginPath(); ctx.arc(x, by + 7, 8, 0, Math.PI * 2); ctx.fill();
-    // Hair
+    ctx.beginPath(); ctx.arc(x, by + 7, 7.5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = hair;
-    ctx.beginPath(); ctx.arc(x, by + 5, 8.2, Math.PI, 0); ctx.fill();
-    if (danceMode) drawKalaChasma(x, by + 6, 15);
+    ctx.beginPath(); ctx.arc(x, by + 5, 7.8, Math.PI, 0); ctx.fill();
+    if (danceMode) drawKalaChasma(x, by + 6, 14);
     if (extraFn) extraFn(x, by);
-    // Label
-    ctx.fillStyle = "rgba(251,243,228,.8)";
-    ctx.font = "10px Georgia, serif";
+    // Name + Action badge
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "bold 10px Georgia, serif";
     ctx.textAlign = "center";
-    ctx.fillText(name, x, by - 6);
+    ctx.fillText(name, x, by - 14);
+    ctx.fillStyle = "rgba(251,243,228,.75)";
+    ctx.font = "9px sans-serif";
+    ctx.fillText(action, x, by - 4);
     ctx.restore();
   };
 
-  // 1. Divya (bulky)
-  drawNpc(355, 505, 30, 38, "#db2777", "#1f2937", "Divya", 0.2);
+  // Lounge title badge
+  ctx.fillStyle = "rgba(243,212,136,.7)";
+  ctx.font = "bold 10px Georgia, serif";
+  ctx.textAlign = "left";
+  ctx.fillText("SANGEET VIP LOUNGE", 14, 558);
 
-  // 2. Girish (self-obsessed, emerald-teal & gold blazer + mirror/sparkles)
-  drawNpc(405, 505, 18, 38, "#0f766e", "#111827", "Girish", 0.7, (x, by) => {
-    ctx.fillStyle = "#facc15"; ctx.fillRect(x + 2, by + 16, 4, 4); // gold pocket square
-    ctx.fillStyle = "#e0f2fe"; ctx.fillRect(x + 11, by + 10, 5, 7); // pocket mirror
-    if (!danceMode && Math.sin(t * 0.006) > 0) {
-      ctx.font = "11px sans-serif"; ctx.fillText("✨", x + 15, by + 2);
-    }
+  // 1. Divya (bulky)
+  drawHumanNpc(75, 28, 42, "#db2777", "#1f2937", "Divya", "Vibing 💃", 0.2);
+
+  // 2. Girish (self-obsessed, emerald-teal & gold suit + mirror)
+  drawHumanNpc(165, 16, 42, "#0f766e", "#111827", "Girish", "Mirror check ✨", 0.7, (x, by) => {
+    ctx.fillStyle = "#facc15"; ctx.fillRect(x + 2, by + 16, 4, 4);
+    ctx.fillStyle = "#bae6fd"; ctx.fillRect(x + 11, by + 9, 6, 8);
+    if (Math.sin(t * 0.006) > 0) { ctx.font = "10px sans-serif"; ctx.fillText("✨", x + 16, by + 4); }
   });
 
-  // 3. Jayesh (always wears Girish's exact clothes!)
-  drawNpc(452, 505, 18, 38, "#0f766e", "#111827", "Jayesh", 1.1, (x, by) => {
+  // 3. Jayesh (wearing Girish's exact clothes!)
+  drawHumanNpc(255, 16, 42, "#0f766e", "#111827", "Jayesh", "Girish's fit 👀", 1.1, (x, by) => {
     ctx.fillStyle = "#facc15"; ctx.fillRect(x + 2, by + 16, 4, 4);
   });
 
-  // 4. Pritish (small height)
-  drawNpc(495, 505, 16, 26, "#7c3aed", "#111827", "Pritish", 1.5);
+  // 4. Pritish (short height)
+  drawHumanNpc(340, 15, 28, "#7c3aed", "#111827", "Pritish", "Short king 👑", 1.5);
 
-  // 5. Samiksha (smaller than Pritish, loves colored hair, lying on a table bigger than her!)
-  const tblX = 720, tblY = 472, tblW = 105, tblH = 33;
-  ctx.fillStyle = "#78350f"; ctx.fillRect(tblX, tblY, tblW, 6); // table top
-  ctx.fillRect(tblX + 8, tblY + 6, 5, tblH - 6); ctx.fillRect(tblX + tblW - 13, tblY + 6, 5, tblH - 6); // legs
-  ctx.fillStyle = "#b91c1c"; ctx.fillRect(tblX + 4, tblY + 6, tblW - 8, 8); // table cloth
-  // Samiksha lying horizontally on the table (length 22 < table width 105, shorter than Pritish!)
-  const sy = tblY - 7 + (danceMode ? Math.abs(Math.sin(t * 0.012)) * -5 : 0);
-  ctx.fillStyle = "#f472b6"; ctx.fillRect(tblX + 36, sy, 18, 8); // lying body
-  ctx.fillStyle = "#eab38f"; ctx.beginPath(); ctx.arc(tblX + 60, sy + 4, 5.5, 0, Math.PI * 2); ctx.fill(); // head
-  // Colored hair streaks (pink + cyan + purple)
-  ctx.fillStyle = "#ec4899"; ctx.fillRect(tblX + 63, sy - 1, 6, 4);
-  ctx.fillStyle = "#22d3ee"; ctx.fillRect(tblX + 65, sy + 3, 6, 3);
-  ctx.fillStyle = "#a855f7"; ctx.fillRect(tblX + 64, sy + 6, 5, 3);
-  if (danceMode) drawKalaChasma(tblX + 60, sy + 3, 10);
-  ctx.fillStyle = "rgba(251,243,228,.85)"; ctx.font = "10px Georgia, serif"; ctx.textAlign = "center";
-  ctx.fillText("Samiksha", tblX + 52, sy - 7);
+  // 5. Samiksha (RED hair, smaller than Pritish, lying on a big table!)
+  const tblX = 395, tblY = 602, tblW = 125, tblH = 30;
+  ctx.fillStyle = "#78350f"; ctx.fillRect(tblX, tblY, tblW, 6);
+  ctx.fillRect(tblX + 10, tblY + 6, 5, tblH - 6); ctx.fillRect(tblX + tblW - 15, tblY + 6, 5, tblH - 6);
+  ctx.fillStyle = "#9f1239"; ctx.fillRect(tblX + 5, tblY + 6, tblW - 10, 8);
+  const sy = tblY - 8 + (danceMode ? Math.abs(Math.sin(t * 0.012)) * -4 : 0);
+  ctx.fillStyle = "#f43f5e"; ctx.fillRect(tblX + 42, sy + 1, 20, 7); // small body lying on table
+  ctx.fillStyle = "#eab38f"; ctx.beginPath(); ctx.arc(tblX + 68, sy + 4, 5.5, 0, Math.PI * 2); ctx.fill();
+  // RED hair!
+  ctx.fillStyle = "#dc2626";
+  ctx.beginPath(); ctx.arc(tblX + 71, sy + 3, 6.5, -1.2, 1.5); ctx.fill();
+  ctx.fillRect(tblX + 72, sy + 1, 8, 5);
+  if (danceMode) drawKalaChasma(tblX + 68, sy + 3, 10);
+  ctx.fillStyle = "#fde68a"; ctx.font = "bold 10px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText("Samiksha", tblX + 62, sy - 14);
+  ctx.fillStyle = "rgba(251,243,228,.75)"; ctx.font = "9px sans-serif";
+  ctx.fillText("Red hair · on table", tblX + 62, sy - 4);
 
-  // 6. Aditi (drunk & vomiting on the right wall!)
-  drawNpc(858, 505, 18, 35, "#f59e0b", "#1f2937", "Aditi", 2.0, (x, by) => {
-    const sick = !danceMode && Math.sin(t * 0.003) > 0.1;
+  // 6. Rio (sitting on a bench, headphones + music notes, holding whisky glass!)
+  const bx = 560, by = 608;
+  ctx.fillStyle = "#92400e"; ctx.fillRect(bx, by, 72, 6); // bench seat
+  ctx.fillRect(bx + 6, by + 6, 5, 18); ctx.fillRect(bx + 61, by + 6, 5, 18); // bench legs
+  ctx.fillRect(bx, by - 14, 72, 5); // backrest
+  const ry = by - 22 + (danceMode ? Math.abs(Math.sin(t * 0.012)) * -4 : 0);
+  ctx.fillStyle = "#334155"; ctx.fillRect(bx + 27, ry + 11, 16, 14); // torso sitting
+  ctx.fillStyle = "#eab38f"; ctx.beginPath(); ctx.arc(bx + 35, ry + 6, 7.5, 0, Math.PI * 2); ctx.fill();
+  // Headphones
+  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(bx + 35, ry + 5, 8.5, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = "#0ea5e9"; ctx.fillRect(bx + 25, ry + 3, 4, 7); ctx.fillRect(bx + 41, ry + 3, 4, 7);
+  if (danceMode) drawKalaChasma(bx + 35, ry + 5, 13);
+  // Whisky glass in hand
+  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(bx + 47, ry + 12, 7, 9);
+  ctx.fillStyle = "#d97706"; ctx.fillRect(bx + 48, ry + 16, 5, 4);
+  // Floating music notes
+  const noteY = ry - 2 - ((t * 0.02) % 10);
+  ctx.fillStyle = "#fde047"; ctx.font = "10px sans-serif"; ctx.fillText("🎵", bx + 53, noteY);
+  ctx.fillStyle = "#fde68a"; ctx.font = "bold 10px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText("Rio", bx + 36, ry - 16);
+  ctx.fillStyle = "rgba(251,243,228,.75)"; ctx.font = "9px sans-serif";
+  ctx.fillText("Whisky & beats 🥃🎧", bx + 36, ry - 6);
+
+  // 7. Crystal (white fur cat lying cozily near Rio's bench!)
+  const cxCat = 695, cyCat = 626 + (danceMode ? Math.abs(Math.sin(t * 0.012)) * -4 : 0);
+  ctx.fillStyle = "#f8fafc";
+  ctx.beginPath(); ctx.ellipse(cxCat, cyCat, 15, 7, 0, 0, Math.PI * 2); ctx.fill(); // fluffy body
+  ctx.beginPath(); ctx.arc(cxCat - 12, cyCat - 4, 6.5, 0, Math.PI * 2); ctx.fill(); // cat head
+  // Cat ears
+  ctx.beginPath(); ctx.moveTo(cxCat - 17, cyCat - 8); ctx.lineTo(cxCat - 15, cyCat - 14); ctx.lineTo(cxCat - 12, cyCat - 9); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cxCat - 12, cyCat - 9); ctx.lineTo(cxCat - 9, cyCat - 14); ctx.lineTo(cxCat - 7, cyCat - 8); ctx.fill();
+  // Curled tail
+  ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(cxCat + 14, cyCat); ctx.quadraticCurveTo(cxCat + 24, cyCat - 8, cxCat + 18, cyCat - 12); ctx.stroke();
+  if (danceMode) drawKalaChasma(cxCat - 12, cyCat - 4, 10);
+  ctx.fillStyle = "#fde68a"; ctx.font = "bold 10px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText("Crystal", cxCat, cyCat - 23);
+  ctx.fillStyle = "rgba(251,243,228,.75)"; ctx.font = "9px sans-serif";
+  ctx.fillText("White fur cat 🐱", cxCat, cyCat - 14);
+
+  // 8. Aditi (drunk & vomiting on the right lounge wall!)
+  ctx.fillStyle = "#4d101b"; ctx.fillRect(880, 540, 20, 100); // right lounge wall
+  drawHumanNpc(835, 16, 38, "#f59e0b", "#1f2937", "Aditi", "Drunk · sick 🤢", 2.0, (x, by) => {
+    const sick = !danceMode && Math.sin(t * 0.003) > -0.1;
     if (sick) {
       ctx.fillStyle = "#84cc16";
-      ctx.beginPath(); ctx.moveTo(x + 6, by + 10); ctx.lineTo(880, by + 20); ctx.lineTo(880, by + 32); ctx.closePath(); ctx.fill();
-      ctx.fillRect(876, by + 18, 4, 24);
-      ctx.font = "11px sans-serif"; ctx.fillText("🤢", x + 2, by - 16);
+      ctx.beginPath(); ctx.moveTo(x + 6, by + 10); ctx.lineTo(880, by + 18); ctx.lineTo(880, by + 30); ctx.closePath(); ctx.fill();
+      ctx.fillRect(875, by + 18, 5, 22);
     }
   });
 
@@ -918,28 +1044,42 @@ function drawSangeetScene(t) {
 }
 
 function render(t) {
-  ctx.clearRect(0, 0, 900, 540);
-  // Subtle temple background
+  ctx.clearRect(0, 0, 900, 640);
   const bg = ctx.createLinearGradient(0, 0, 0, 540);
   bg.addColorStop(0, "#2b0610");
   bg.addColorStop(1, "#120206");
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 900, 540);
+  ctx.fillRect(0, 0, 900, 640);
 
   if (!state) return;
   const L = LEVELS[levelIdx];
 
-  if (L.isSangeet) drawSangeetScene(t);
+  if (L.isSangeet) {
+    drawSangeetLounge(t);
+  } else {
+    // Sleek Shubho Bibaho footer strip on Levels 2 & 3
+    ctx.fillStyle = "#180309";
+    ctx.fillRect(0, 540, 900, 100);
+    ctx.fillStyle = "rgba(217,164,65,.45)";
+    ctx.font = "14px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.fillText("॥ শুভ বিবাহ · Walk together to the Mandap Doors to unlock your Wedding Coupon ॥", 450, 595);
+  }
 
   // Doors
   drawDoor(L.fireDoor[0], L.fireDoor[1], "#ff7a3d", "🔥");
   drawDoor(L.waterDoor[0], L.waterDoor[1], "#38bdf8", "💧");
 
-  // Walls
+  // Walls (carved stone & gold trim)
   for (const [wx, wy, ww, wh] of L.walls) {
-    ctx.fillStyle = "#4d101b";
+    const wg = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+    wg.addColorStop(0, "#5c1422");
+    wg.addColorStop(1, "#360a13");
+    ctx.fillStyle = wg;
     ctx.fillRect(wx, wy, ww, wh);
-    ctx.strokeStyle = "rgba(217,164,65,.35)";
+    ctx.fillStyle = "rgba(217,164,65,.35)";
+    ctx.fillRect(wx, wy, ww, 2);
+    ctx.strokeStyle = "rgba(217,164,65,.3)";
     ctx.lineWidth = 1;
     ctx.strokeRect(wx + .5, wy + .5, ww - 1, wh - 1);
   }
