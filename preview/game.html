@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Ankit Bhaiya &amp; Sayani Di · Wedding Coupon Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Great+Vibes&family=Noto+Serif+Bengali:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sindoor: #8f0d1c;
+    --maroon: #4a0710;
+    --deep: #1b0308;
+    --gold: #d9a441;
+    --gold-light: #f3d488;
+    --ivory: #fbf3e4;
+    --fire: #ff6b2b;
+    --water: #38bdf8;
+    --serif: "Cormorant Garamond", Georgia, serif;
+    --script: "Great Vibes", cursive;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--serif);
+    background: radial-gradient(circle at top, var(--maroon), var(--deep) 70%);
+    color: var(--ivory);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1rem;
+    user-select: none;
+  }
+  .topbar {
+    width: 100%; max-width: 920px;
+    display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
+    margin-bottom: .75rem;
+  }
+  .brand { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+  .brand h1 { font-family: var(--script); font-weight: 400; font-size: clamp(1.7rem, 4vw, 2.3rem); color: var(--gold-light); line-height: 1; }
+  .brand span { font-size: .95rem; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); opacity: .9; }
+  .hud { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+  .pill {
+    border: 1px solid rgba(217,164,65,.45);
+    background: rgba(34,3,10,.75);
+    color: var(--gold-light);
+    padding: .35rem .85rem;
+    border-radius: 999px;
+    font-size: .95rem;
+    letter-spacing: .08em;
+  }
+  .btn {
+    border: 1px solid var(--gold);
+    background: rgba(217,164,65,.12);
+    color: var(--gold-light);
+    padding: .4rem .95rem;
+    border-radius: 999px;
+    font-family: var(--serif);
+    font-size: .95rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background .25s, transform .15s;
+  }
+  .btn:hover { background: rgba(217,164,65,.26); }
+  .btn:active { transform: scale(.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--gold-light), var(--gold));
+    color: var(--deep);
+    border-color: var(--gold-light);
+    font-weight: 700;
+    padding: .7rem 1.9rem;
+    font-size: 1.05rem;
+    letter-spacing: .16em;
+  }
+  .btn-primary:hover { background: var(--gold-light); }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%; max-width: 920px;
+    aspect-ratio: 900 / 540;
+    border: 2px solid var(--gold);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0,0,0,.7), 0 0 0 1px rgba(243,212,136,.2);
+    background: #140206;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+
+  /* Overlay modals (Rules / Level Clear / Victory Coupon) */
+  .overlay {
+    position: absolute; inset: 0;
+    background: rgba(18, 2, 6, .92);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 1.25rem;
+    z-index: 10;
+    overflow-y: auto;
+  }
+  .overlay.show { display: flex; }
+  .card {
+    max-width: 680px; width: 100%;
+    background: linear-gradient(160deg, rgba(74,7,16,.95), rgba(27,3,8,.98));
+    border: 1.5px solid var(--gold);
+    border-radius: 14px;
+    padding: 1.5rem 1.75rem;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.75);
+  }
+  .card .bengali { font-family: "Noto Serif Bengali", serif; color: var(--gold); font-size: 1.05rem; }
+  .card h2 { font-family: var(--script); font-weight: 400; font-size: clamp(2.1rem, 5vw, 3rem); color: var(--gold-light); line-height: 1.15; margin: .2rem 0 .4rem; }
+  .banner-req {
+    display: inline-block;
+    margin: .4rem auto .9rem;
+    padding: .45rem 1rem;
+    border-radius: 999px;
+    background: rgba(217,164,65,.16);
+    border: 1px solid rgba(243,212,136,.5);
+    color: var(--gold-light);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+  }
+  .rules-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: .8rem;
+    text-align: left; margin: .7rem 0 1rem;
+  }
+  .rule-box {
+    background: rgba(0,0,0,.32);
+    border: 1px solid rgba(217,164,65,.3);
+    border-radius: 10px;
+    padding: .75rem .9rem;
+    font-size: .98rem;
+    line-height: 1.4;
+  }
+  .rule-box strong { display: block; font-size: 1.05rem; margin-bottom: .25rem; }
+  .rule-fire strong { color: #ff8c5a; }
+  .rule-water strong { color: #7dd3fc; }
+  .rule-full { grid-column: 1 / -1; text-align: center; border-color: rgba(243,212,136,.35); }
+  kbd {
+    display: inline-block; padding: .08rem .38rem; border-radius: 4px;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
+    font-family: monospace; font-size: .85em;
+  }
+
+  /* Coupon box */
+  .coupon-card {
+    margin: 1rem auto;
+    padding: 1.1rem 1.25rem;
+    border: 2px dashed var(--gold-light);
+    border-radius: 12px;
+    background: radial-gradient(circle at top right, rgba(217,164,65,.2), rgba(0,0,0,.45));
+    max-width: 460px;
+  }
+  .coupon-title { font-size: 1.15rem; color: var(--gold-light); text-transform: uppercase; letter-spacing: .16em; }
+  .coupon-code {
+    margin: .55rem 0;
+    font-family: monospace; font-size: clamp(1.25rem, 3.5vw, 1.7rem); font-weight: 700;
+    letter-spacing: .14em; color: #fff;
+    background: rgba(0,0,0,.45); padding: .5rem .8rem; border-radius: 8px;
+  }
+  .coupon-desc { font-size: 1.05rem; opacity: .9; }
+
+  /* Touch / Mobile Controls */
+  .touch-bar {
+    width: 100%; max-width: 920px;
+    margin-top: .75rem;
+    display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  }
+  .pad {
+    display: flex; align-items: center; gap: .4rem;
+    background: rgba(34,3,10,.7); border: 1px solid rgba(217,164,65,.3);
+    padding: .45rem .6rem; border-radius: 12px;
+  }
+  .pad-label { font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; margin-right: .2rem; }
+  .pad-fire .pad-label { color: #ff8c5a; }
+  .pad-water .pad-label { color: #7dd3fc; }
+  .tbtn {
+    width: 44px; height: 40px; border-radius: 8px;
+    border: 1px solid rgba(217,164,65,.45);
+    background: rgba(255,255,255,.08); color: var(--ivory);
+    font-size: 1.1rem; cursor: pointer; touch-action: none;
+  }
+  .tbtn:active { background: rgba(217,164,65,.35); }
+  .hint-line { margin-top: .5rem; font-size: .92rem; opacity: .75; text-align: center; }
+
+  @media (max-width: 680px) {
+    .rules-grid { grid-template-columns: 1fr; }
+    .card { padding: 1.1rem; }
+    .tbtn { width: 40px; height: 38px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <h1>Ankit Bhaiya &amp; Sayani Di</h1>
+    <span>Coupon Quest</span>
+  </div>
+  <div class="hud">
+    <span class="pill" id="hudLevel">Level 1 / 3</span>
+    <span class="pill" id="hudGems">Gems 0 / 0</span>
+    <button class="btn" id="restartBtn" title="Restart level (R)">Restart</button>
+    <button class="btn" id="rulesBtn">Rules</button>
+    <a class="btn" href="index.html">← Wedding Site</a>
+  </div>
+</div>
+
+<div class="stage-wrap">
+  <canvas id="game" width="900" height="540"></canvas>
+
+  <!-- Rules / Intro Overlay -->
+  <div class="overlay show" id="rulesOverlay">
+    <div class="card">
+      <div class="bengali">॥ শুভ বিবাহ · Coupon Quest ॥</div>
+      <h2>Fire &amp; Water: Mandap Escape</h2>
+      <div class="banner-req">🎁 To redeem your wedding coupon, you must complete all 3 levels!</div>
+      <div class="rules-grid">
+        <div class="rule-box rule-fire">
+          <strong>🔥 Ankit Bhaiya (Agni / Fire)</strong>
+          Move: <kbd>A</kbd> <kbd>D</kbd> &nbsp;|&nbsp; Jump: <kbd>W</kbd><br>
+          Safe in <b>Fire pools</b>. Collect 🔥 Fire Gems. Avoid Water &amp; Dark Swamp!
+        </div>
+        <div class="rule-box rule-water">
+          <strong>💧 Sayani Di (Ganga / Water)</strong>
+          Move: <kbd>←</kbd> <kbd>→</kbd> &nbsp;|&nbsp; Jump: <kbd>↑</kbd><br>
+          Safe in <b>Water pools</b>. Collect 💧 Water Gems. Avoid Fire &amp; Dark Swamp!
+        </div>
+        <div class="rule-box rule-full">
+          <b>🤝 Teamwork Rule:</b> Step on golden plates &amp; flip levers to open gates or bridges for your partner.
+          Both Ankit Bhaiya &amp; Sayani Di must reach their matching <b>Mandap Doors</b> together to clear each level!
+          (Press <kbd>R</kbd> anytime to restart a level.)
+        </div>
+      </div>
+      <button class="btn btn-primary" id="startBtn">Start Level 1 →</button>
+    </div>
+  </div>
+
+  <!-- Level Clear Overlay -->
+  <div class="overlay" id="clearOverlay">
+    <div class="card">
+      <div class="bengali" id="clearBengali">শুভ দৃষ্টি সম্পন্ন!</div>
+      <h2 id="clearTitle">Level 1 Complete!</h2>
+      <p id="clearDesc" style="font-size:1.15rem; margin:.6rem 0 1.2rem; opacity:.9;"></p>
+      <button class="btn btn-primary" id="nextLevelBtn">Next Level →</button>
+    </div>
+  </div>
+
+  <!-- Victory / Coupon Redeem Overlay -->
+  <div class="overlay" id="winOverlay">
+    <div class="card">
+      <div class="bengali">॥ শুভ বিবাহ · আশীর্বাদ ॥</div>
+      <h2>All 3 Levels Complete!</h2>
+      <p style="font-size:1.1rem; opacity:.9;">You conquered Agni &amp; Ganga together! Here is your wedding gift voucher:</p>
+      <div class="coupon-card">
+        <div class="coupon-title" id="voucherTitle">Wedding Gift Voucher</div>
+        <div class="coupon-code" id="voucherCode">SHUBHO-ANKIT-SAYANI-2026</div>
+        <div class="coupon-desc" id="voucherDesc">Valid for a special wedding surprise from Ankit Bhaiya &amp; Sayani Di's celebration!</div>
+      </div>
+      <div style="display:flex; gap:.75rem; justify-content:center; flex-wrap:wrap; margin-top:.6rem;">
+        <button class="btn btn-primary" id="copyBtn">Copy Coupon Code</button>
+        <button class="btn" id="playAgainBtn">Play Again</button>
+        <a class="btn" href="index.html">Back to Wedding Site</a>
+      </div>
+      <p id="copyMsg" style="margin-top:.6rem; color:var(--gold-light); min-height:1.3em;"></p>
+    </div>
+  </div>
+</div>
+
+<!-- Touch / On-screen controls -->
+<div class="touch-bar">
+  <div class="pad pad-fire">
+    <span class="pad-label">🔥 Ankit</span>
+    <button class="tbtn" data-key="KeyA" aria-label="Ankit Left">◀</button>
+    <button class="tbtn" data-key="KeyW" aria-label="Ankit Jump">▲</button>
+    <button class="tbtn" data-key="KeyD" aria-label="Ankit Right">▶</button>
+  </div>
+  <div class="pad pad-water">
+    <span class="pad-label">💧 Sayani</span>
+    <button class="tbtn" data-key="ArrowLeft" aria-label="Sayani Left">◀</button>
+    <button class="tbtn" data-key="ArrowUp" aria-label="Sayani Jump">▲</button>
+    <button class="tbtn" data-key="ArrowRight" aria-label="Sayani Right">▶</button>
+  </div>
+</div>
+<p class="hint-line">Desktop: A/W/D for Ankit Bhaiya &amp; Arrow Keys for Sayani Di · Mobile: use the buttons above</p>
+
+<script>
+/* =========================================================
+   EDITABLE VOUCHER CONFIG
+   ========================================================= */
+const VOUCHER = {
+  title: "Shubho Bibaho Special Gift Voucher",
+  code: "SHUBHO-ANKIT-SAYANI-2026",
+  description: "Show this code to claim your special wedding treat!"
+};
+document.getElementById("voucherTitle").textContent = VOUCHER.title;
+document.getElementById("voucherCode").textContent = VOUCHER.code;
+document.getElementById("voucherDesc").textContent = VOUCHER.description;
+
+/* =========================================================
+   LEVELS (900 x 540 logical canvas)
+   ========================================================= */
+const LEVELS = [
+  {
+    name: "Level 1 · Shubho Drishti",
+    bengali: "শুভ দৃষ্টি · First Step Together",
+    clearText: "Ankit Bhaiya & Sayani Di crossed the first sacred path together! 2 levels left to unlock the coupon.",
+    fireSpawn: [50, 460],
+    waterSpawn: [105, 460],
+    // Solid static platforms [x, y, w, h]
+    walls: [
+      [0, 505, 900, 35],    // ground
+      [0, 0, 900, 20],      // ceiling
+      [0, 0, 20, 540],      // left wall
+      [880, 0, 20, 540],    // right wall
+      [250, 440, 110, 22],  // step 1
+      [420, 385, 160, 22],  // mid platform
+      [640, 325, 240, 22],  // upper right platform
+      [430, 245, 180, 22],  // top center (80px above upper right)
+      [120, 265, 250, 22],  // upper left platform
+      [680, 165, 200, 22],  // door ledge (80px above top center)
+    ],
+    // Moving/toggled gates/bridges controlled by plate/lever ID
+    gates: [
+      { id: "b1", x: 370, y: 255, w: 65, h: 20, openDx: 0, openDy: 0, isBridge: true } // connects top center & upper left!
+    ],
+    // Pressure plates (must be stood on)
+    plates: [
+      { id: "p1", target: "b1", x: 520, y: 377, w: 44, h: 8 }
+    ],
+    levers: [],
+    // Pools: type 'fire' | 'water' | 'dark'
+    pools: [
+      { type: "fire", x: 200, y: 497, w: 120, h: 12 },
+      { type: "water", x: 520, y: 497, w: 140, h: 12 },
+      { type: "dark", x: 690, y: 317, w: 80, h: 10 },
+    ],
+    gems: [
+      { type: "fire", x: 260, y: 470 },
+      { type: "water", x: 590, y: 470 },
+      { type: "fire", x: 200, y: 230 },
+      { type: "water", x: 515, y: 210 },
+    ],
+    fireDoor: [740, 115],
+    waterDoor: [810, 115],
+  },
+  {
+    name: "Level 2 · Saat Paak",
+    bengali: "সাত পাক · Walking in Sync",
+    clearText: "Two levels cleared! One final trial remains to redeem the wedding coupon.",
+    fireSpawn: [45, 460],
+    waterSpawn: [95, 460],
+    walls: [
+      [0, 505, 900, 35],
+      [0, 0, 900, 20],
+      [0, 0, 20, 540],
+      [880, 0, 20, 540],
+      [180, 440, 130, 22],
+      [380, 440, 140, 22],
+      [590, 390, 290, 22],
+      [350, 320, 190, 22],
+      [60, 260, 210, 22],
+      [300, 190, 210, 22],
+      [580, 150, 300, 22],
+    ],
+    gates: [
+      // Vertical door blocking right side of upper ledge until lever l1 is flipped
+      { id: "g1", x: 635, y: 60, w: 22, h: 90, openDx: 0, openDy: -95, isBridge: false },
+      // Bridge across dark pit on mid-level
+      { id: "b2", x: 540, y: 320, w: 80, h: 20, openDx: 0, openDy: 0, isBridge: true }
+    ],
+    plates: [
+      { id: "p2", target: "b2", x: 130, y: 252, w: 44, h: 8 }
+    ],
+    levers: [
+      { id: "l1", target: "g1", x: 790, y: 366, state: false }
+    ],
+    pools: [
+      { type: "water", x: 220, y: 497, w: 130, h: 12 },
+      { type: "fire", x: 420, y: 497, w: 140, h: 12 },
+      { type: "dark", x: 650, y: 497, w: 130, h: 12 },
+      { type: "fire", x: 110, y: 252, w: 16, h: 10 }, // tiny marker? no, let's place water pool safely on mid
+      { type: "water", x: 390, y: 182, w: 75, h: 10 },
+    ],
+    gems: [
+      { type: "water", x: 280, y: 470 },
+      { type: "fire", x: 490, y: 470 },
+      { type: "fire", x: 750, y: 355 },
+      { type: "water", x: 425, y: 145 },
+      { type: "fire", x: 580, y: 280 },
+    ],
+    fireDoor: [720, 100],
+    waterDoor: [800, 100],
+  },
+  {
+    name: "Level 3 · Ashirbad",
+    bengali: "আশীর্বাদ · The Final Mandap",
+    clearText: "All 3 levels complete! Your wedding voucher is unlocked!",
+    fireSpawn: [45, 460],
+    waterSpawn: [825, 460],
+    walls: [
+      [0, 505, 900, 35],
+      [0, 0, 900, 20],
+      [0, 0, 20, 540],
+      [880, 0, 20, 540],
+      [20, 435, 130, 22],
+      [750, 435, 130, 22],
+      [210, 385, 160, 22],
+      [530, 385, 160, 22],
+      [380, 320, 140, 22],
+      [140, 255, 180, 22],
+      [580, 255, 180, 22],
+      [330, 180, 240, 22], // Grand Mandap top platform
+    ],
+    gates: [
+      { id: "gL", x: 330, y: 95, w: 20, h: 85, openDx: 0, openDy: -90, isBridge: false },
+      { id: "gR", x: 550, y: 95, w: 20, h: 85, openDx: 0, openDy: -90, isBridge: false },
+    ],
+    plates: [],
+    levers: [
+      { id: "lL", target: "gR", x: 220, y: 231, state: false },
+      { id: "lR", target: "gL", x: 660, y: 231, state: false },
+    ],
+    pools: [
+      { type: "fire", x: 180, y: 497, w: 120, h: 12 },
+      { type: "dark", x: 370, y: 497, w: 160, h: 12 },
+      { type: "water", x: 600, y: 497, w: 120, h: 12 },
+      { type: "water", x: 250, y: 377, w: 80, h: 10 },
+      { type: "fire", x: 570, y: 377, w: 80, h: 10 },
+    ],
+    gems: [
+      { type: "fire", x: 240, y: 470 },
+      { type: "water", x: 660, y: 470 },
+      { type: "water", x: 290, y: 345 },
+      { type: "fire", x: 610, y: 345 },
+      { type: "fire", x: 450, y: 280 },
+      { type: "water", x: 450, y: 140 },
+    ],
+    fireDoor: [390, 130],
+    waterDoor: [475, 130],
+  }
+];
+// Clean up accidental tiny marker in Level 2 if any
+LEVELS[1].pools = LEVELS[1].pools.filter(p => p.w >= 40);
+
+/* =========================================================
+   ENGINE
+   ========================================================= */
+const cv = document.getElementById("game");
+const ctx = cv.getContext("2d");
+const keys = {};
+let levelIdx = 0;
+let paused = true;
+let state = null;
+let lastSwap = 0;
+
+function makePlayer(x, y, type) {
+  return { x, y, w: 22, h: 32, vx: 0, vy: 0, onGround: false, type, dead: false };
+}
+
+function loadLevel(idx) {
+  levelIdx = idx;
+  const L = LEVELS[idx];
+  state = {
+    fire: makePlayer(L.fireSpawn[0], L.fireSpawn[1], "fire"),
+    water: makePlayer(L.waterSpawn[0], L.waterSpawn[1], "water"),
+    gems: L.gems.map(g => ({ ...g, taken: false })),
+    levers: L.levers.map(l => ({ ...l, state: false, cooldown: 0 })),
+    gates: L.gates.map(g => ({ ...g, progress: 0 })),
+    activeTargets: new Set(),
+    won: false,
+    deathTimer: 0,
+  };
+  document.getElementById("hudLevel").textContent = `Level ${idx + 1} / ${LEVELS.length}`;
+  updateGemHUD();
+}
+
+function updateGemHUD() {
+  const taken = state.gems.filter(g => g.taken).length;
+  document.getElementById("hudGems").textContent = `Gems ${taken} / ${state.gems.length}`;
+}
+
+// Keyboard + Touch
+addEventListener("keydown", e => {
+  if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code)) e.preventDefault();
+  keys[e.code] = true;
+  if (e.code === "KeyR" && !paused) loadLevel(levelIdx);
+});
+addEventListener("keyup", e => { keys[e.code] = false; });
+
+document.querySelectorAll(".tbtn").forEach(btn => {
+  const k = btn.dataset.key;
+  const down = e => { e.preventDefault(); keys[k] = true; };
+  const up = e => { e.preventDefault(); keys[k] = false; };
+  btn.addEventListener("pointerdown", down);
+  btn.addEventListener("pointerup", up);
+  btn.addEventListener("pointerleave", up);
+  btn.addEventListener("pointercancel", up);
+});
+
+// UI Buttons
+const rulesOverlay = document.getElementById("rulesOverlay");
+const clearOverlay = document.getElementById("clearOverlay");
+const winOverlay = document.getElementById("winOverlay");
+
+document.getElementById("startBtn").onclick = () => {
+  rulesOverlay.classList.remove("show");
+  if (!state) loadLevel(0);
+  paused = false;
+};
+document.getElementById("rulesBtn").onclick = () => {
+  paused = true;
+  rulesOverlay.classList.add("show");
+};
+document.getElementById("restartBtn").onclick = () => {
+  if (!paused) loadLevel(levelIdx);
+};
+document.getElementById("nextLevelBtn").onclick = () => {
+  clearOverlay.classList.remove("show");
+  loadLevel(levelIdx + 1);
+  paused = false;
+};
+document.getElementById("playAgainBtn").onclick = () => {
+  winOverlay.classList.remove("show");
+  loadLevel(0);
+  paused = false;
+};
+document.getElementById("copyBtn").onclick = async () => {
+  const msg = document.getElementById("copyMsg");
+  try {
+    await navigator.clipboard.writeText(VOUCHER.code);
+    msg.textContent = "Coupon code copied! 🎁";
+  } catch {
+    msg.textContent = `Code: ${VOUCHER.code}`;
+  }
+};
+
+function rectsOverlap(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function getSolidRects(L) {
+  const solids = [...L.walls];
+  state.gates.forEach(g => {
+    if (g.isBridge) {
+      if (g.progress > 0.5) solids.push([g.x, g.y, g.w, g.h]);
+    } else {
+      solids.push([g.x + g.openDx * g.progress, g.y + g.openDy * g.progress, g.w, g.h]);
+    }
+  });
+  return solids;
+}
+
+function stepPlayer(p, left, right, jump, solids) {
+  if (p.dead) return;
+  const SPEED = 3.4, GRAV = 0.52, JUMP = -10.2;
+  if (left) p.vx = -SPEED;
+  else if (right) p.vx = SPEED;
+  else p.vx *= 0.72;
+
+  if (jump && p.onGround) { p.vy = JUMP; p.onGround = false; }
+  p.vy = Math.min(11, p.vy + GRAV);
+
+  // Horizontal
+  p.x += p.vx;
+  for (const [sx, sy, sw, sh] of solids) {
+    if (rectsOverlap(p, { x: sx, y: sy, w: sw, h: sh })) {
+      if (p.vx > 0) p.x = sx - p.w;
+      else if (p.vx < 0) p.x = sx + sw;
+      p.vx = 0;
+    }
+  }
+  // Vertical
+  p.y += p.vy;
+  p.onGround = false;
+  for (const [sx, sy, sw, sh] of solids) {
+    if (rectsOverlap(p, { x: sx, y: sy, w: sw, h: sh })) {
+      if (p.vy > 0) { p.y = sy - p.h; p.vy = 0; p.onGround = true; }
+      else if (p.vy < 0) { p.y = sy + sh; p.vy = 0; }
+    }
+  }
+}
+
+function update() {
+  if (paused || !state) return;
+  const L = LEVELS[levelIdx];
+
+  if (state.deathTimer > 0) {
+    state.deathTimer--;
+    if (state.deathTimer === 0) loadLevel(levelIdx);
+    return;
+  }
+
+  // Plates & Levers
+  state.activeTargets.clear();
+  for (const pl of L.plates) {
+    const r = { x: pl.x, y: pl.y - 4, w: pl.w, h: pl.h + 6 };
+    if (rectsOverlap(state.fire, r) || rectsOverlap(state.water, r)) {
+      state.activeTargets.add(pl.target);
+    }
+  }
+  for (const lv of state.levers) {
+    if (lv.cooldown > 0) lv.cooldown--;
+    const r = { x: lv.x - 14, y: lv.y - 10, w: 28, h: 34 };
+    if (lv.cooldown === 0 && (rectsOverlap(state.fire, r) || rectsOverlap(state.water, r))) {
+      lv.state = !lv.state;
+      lv.cooldown = 35;
+    }
+    if (lv.state) state.activeTargets.add(lv.target);
+  }
+  for (const g of state.gates) {
+    const open = state.activeTargets.has(g.id);
+    g.progress += ((open ? 1 : 0) - g.progress) * 0.16;
+  }
+
+  const solids = getSolidRects(L);
+  stepPlayer(state.fire, keys["KeyA"], keys["KeyD"], keys["KeyW"], solids);
+  stepPlayer(state.water, keys["ArrowLeft"], keys["ArrowRight"], keys["ArrowUp"], solids);
+
+  // Gems
+  for (const gm of state.gems) {
+    if (gm.taken) continue;
+    const gr = { x: gm.x - 10, y: gm.y - 10, w: 20, h: 20 };
+    if (gm.type === "fire" && rectsOverlap(state.fire, gr)) { gm.taken = true; updateGemHUD(); }
+    if (gm.type === "water" && rectsOverlap(state.water, gr)) { gm.taken = true; updateGemHUD(); }
+  }
+
+  // Hazards
+  for (const pool of L.pools) {
+    const pr = { x: pool.x + 4, y: pool.y, w: pool.w - 8, h: pool.h };
+    if (rectsOverlap(state.fire, pr) && pool.type !== "fire") { state.fire.dead = true; state.deathTimer = 28; }
+    if (rectsOverlap(state.water, pr) && pool.type !== "water") { state.water.dead = true; state.deathTimer = 28; }
+  }
+
+  // Doors
+  const fDoor = { x: L.fireDoor[0], y: L.fireDoor[1], w: 36, h: 50 };
+  const wDoor = { x: L.waterDoor[0], y: L.waterDoor[1], w: 36, h: 50 };
+  if (rectsOverlap(state.fire, fDoor) && rectsOverlap(state.water, wDoor)) {
+    paused = true;
+    if (levelIdx < LEVELS.length - 1) {
+      document.getElementById("clearBengali").textContent = L.bengali;
+      document.getElementById("clearTitle").textContent = `${L.name} Complete!`;
+      document.getElementById("clearDesc").textContent = L.clearText;
+      clearOverlay.classList.add("show");
+    } else {
+      winOverlay.classList.add("show");
+    }
+  }
+}
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+function drawDoor(x, y, color, label) {
+  ctx.save();
+  ctx.fillStyle = "rgba(0,0,0,.5)";
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x, y + 50);
+  ctx.lineTo(x, y + 18);
+  ctx.arc(x + 18, y + 18, 18, Math.PI, 0);
+  ctx.lineTo(x + 36, y + 50);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.font = "bold 12px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(label, x + 18, y + 34);
+  ctx.restore();
+}
+
+function drawPlayer(p, label) {
+  if (p.dead) return;
+  ctx.save();
+  const c1 = p.type === "fire" ? "#ff7a3d" : "#38bdf8";
+  const c2 = p.type === "fire" ? "#b91c1c" : "#0284c7";
+  ctx.shadowColor = c1;
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = c2;
+  ctx.fillRect(p.x, p.y + 8, p.w, p.h - 8);
+  ctx.fillStyle = c1;
+  ctx.beginPath();
+  ctx.arc(p.x + p.w / 2, p.y + 9, 10, 0, Math.PI * 2);
+  ctx.fill();
+  // Eyes
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(p.x + 6, p.y + 6, 3, 3);
+  ctx.fillRect(p.x + 13, p.y + 6, 3, 3);
+  // Name tag
+  ctx.fillStyle = "rgba(251,243,228,.85)";
+  ctx.font = "11px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText(label, p.x + p.w / 2, p.y - 6);
+  ctx.restore();
+}
+
+function render(t) {
+  ctx.clearRect(0, 0, 900, 540);
+  // Subtle temple background
+  const bg = ctx.createLinearGradient(0, 0, 0, 540);
+  bg.addColorStop(0, "#2b0610");
+  bg.addColorStop(1, "#120206");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 900, 540);
+
+  if (!state) return;
+  const L = LEVELS[levelIdx];
+
+  // Doors
+  drawDoor(L.fireDoor[0], L.fireDoor[1], "#ff7a3d", "🔥");
+  drawDoor(L.waterDoor[0], L.waterDoor[1], "#38bdf8", "💧");
+
+  // Walls
+  for (const [wx, wy, ww, wh] of L.walls) {
+    ctx.fillStyle = "#4d101b";
+    ctx.fillRect(wx, wy, ww, wh);
+    ctx.strokeStyle = "rgba(217,164,65,.35)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(wx + .5, wy + .5, ww - 1, wh - 1);
+  }
+
+  // Gates & Bridges
+  for (const g of state.gates) {
+    if (g.isBridge) {
+      ctx.save();
+      ctx.globalAlpha = 0.22 + 0.78 * g.progress;
+      ctx.fillStyle = "#d9a441";
+      ctx.fillRect(g.x, g.y, g.w, g.h);
+      ctx.restore();
+    } else {
+      const gx = g.x + g.openDx * g.progress;
+      const gy = g.y + g.openDy * g.progress;
+      ctx.fillStyle = "#d9a441";
+      ctx.fillRect(gx, gy, g.w, g.h);
+    }
+  }
+
+  // Plates
+  for (const pl of L.plates) {
+    const on = state.activeTargets.has(pl.target);
+    ctx.fillStyle = on ? "#fde047" : "#d9a441";
+    ctx.fillRect(pl.x, pl.y + (on ? 3 : 0), pl.w, pl.h - (on ? 3 : 0));
+  }
+
+  // Levers
+  for (const lv of state.levers) {
+    ctx.save();
+    ctx.fillStyle = "#78350f";
+    ctx.fillRect(lv.x - 10, lv.y + 16, 20, 8);
+    ctx.strokeStyle = lv.state ? "#fde047" : "#d9a441";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(lv.x, lv.y + 18);
+    ctx.lineTo(lv.x + (lv.state ? 12 : -12), lv.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Pools
+  for (const pool of L.pools) {
+    ctx.save();
+    const col = pool.type === "fire" ? "#ff5722" : pool.type === "water" ? "#0ea5e9" : "#2e1065";
+    ctx.fillStyle = col;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 10;
+    ctx.fillRect(pool.x, pool.y, pool.w, pool.h);
+    ctx.restore();
+  }
+
+  // Gems
+  for (const gm of state.gems) {
+    if (gm.taken) continue;
+    const bob = Math.sin(t * 0.005 + gm.x) * 3;
+    ctx.save();
+    ctx.translate(gm.x, gm.y + bob);
+    ctx.fillStyle = gm.type === "fire" ? "#ff8c5a" : "#7dd3fc";
+    ctx.beginPath();
+    ctx.moveTo(0, -10); ctx.lineTo(8, 0); ctx.lineTo(0, 10); ctx.lineTo(-8, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Players
+  drawPlayer(state.fire, "Ankit");
+  drawPlayer(state.water, "Sayani");
+
+  // Level banner
+  ctx.fillStyle = "rgba(243,212,136,.65)";
+  ctx.font = "14px Georgia, serif";
+  ctx.textAlign = "left";
+  ctx.fillText(L.name, 30, 44);
+}
+
+loadLevel(0);
+function loop(t) {
+  update();
+  render(t);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

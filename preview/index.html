@@ -180,6 +180,10 @@
   .quote { font-size: clamp(1.4rem, 3vw, 2rem); font-style: italic; line-height: 1.5; }
   .bless-btn { margin-top: 2rem; background: transparent; color: var(--gold-light); border: 1px solid var(--gold); padding: .9rem 2.2rem; border-radius: 999px; font-family: var(--serif); font-size: 1rem; letter-spacing: .25em; text-transform: uppercase; cursor: pointer; transition: background .3s; }
   .bless-btn:hover { background: rgba(217,164,65,.18); }
+  .forever-actions { margin-top: 2rem; display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+  .forever-actions .bless-btn { margin-top: 0; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; }
+  .coupon-btn { background: linear-gradient(135deg, var(--gold-light), var(--gold)); color: var(--deep); border-color: var(--gold-light); font-weight: 600; }
+  .coupon-btn:hover { background: var(--gold-light); }
   .bless-note { margin-top: 1rem; min-height: 1.6em; font-size: 1.1rem; color: var(--gold-light); opacity: 0; transition: opacity .4s; }
   .bless-note.show { opacity: 1; }
   footer { text-align: center; padding: 2.5rem 1rem; font-size: .95rem; opacity: .6; letter-spacing: .15em; }
@@ -291,7 +295,10 @@
     <h2 class="title">Happily ever after</h2>
     <div class="divider"></div>
     <p class="quote">“Two hearts, tied by <span class="bengali">শুভ দৃষ্টি</span>, sindoor, and seven sacred rounds — walking into a lifetime of togetherness.”</p>
-    <button class="bless-btn" id="blessBtn">Shower blessings ✿</button>
+    <div class="forever-actions">
+      <button class="bless-btn" id="blessBtn">Shower blessings ✿</button>
+      <a href="game.html" class="bless-btn coupon-btn">Get Coupon 🎁</a>
+    </div>
     <p class="bless-note" id="blessNote" aria-live="polite"></p>
   </div>
 </section>
