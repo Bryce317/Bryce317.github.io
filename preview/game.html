@@ -393,8 +393,8 @@ const LEVELS = [
     hint: "One of you holds the gold plate, the other runs up and pulls the switch behind the gate.",
   },
   {
-    name: "Level 2 · Saat Paak",
-    bengali: "সাত পাক · Walking in Sync",
+    name: "Level 2 · Engagement Ceremony",
+    bengali: "বাগদান · Engagement Ceremony",
     hasPokeballs: true,
     clearText: "Two levels cleared! One final trial remains to redeem the wedding coupon.",
     fireSpawn: [40, GROUND - 50],
@@ -445,42 +445,38 @@ const LEVELS = [
   },
   {
     name: "Level 3 · Vidaai & Homecoming",
-    bengali: "বিদায় · White Scorpio Drive",
+    bengali: "বিদায় · Vidaai & Homecoming",
     isVidaai: true,
     clearText: "All 3 levels complete! Your wedding voucher is unlocked!",
-    fireSpawn: [40, GROUND - 50],
-    waterSpawn: [825, 245], // Sayani Di starts in her home doing makeup!
+    fireSpawn: [60, GROUND - 50],
+    waterSpawn: [845, GROUND - 50], // Sayani Di waits at home (not controllable until Bhaiya arrives)
     walls: [
       ...BORDER,
-      // Bhaiya's path from his home (left) to Di's home (right)
-      P(160, 435, 130),
-      P(320, 365, 140),
-      P(590, 365, 110),
-      P(710, 435, 140),
-      // Sayani Di's home (right upper rooms)
-      P(690, 295, 190),
-      P(720, 225, 160),
+      P(150, 435, 110),   // step 1
+      P(300, 365, 110),   // step 2
+      P(480, 435, 110),   // step 3 (lever)
     ],
     gates: [
-      { id: "bridge3", x: 460, y: 365, w: 130, h: 16, isBridge: true },
+      // Full-height gate: nobody can sneak over it!
+      { id: "gate3", x: 655, y: 20, w: 14, h: 485, openDy: -125 },
     ],
     plates: [],
     levers: [
-      { target: "bridge3", x: 710, top: 295 }, // Di flips switch in her home so Bhaiya can cross!
+      { target: "gate3", x: 535, top: 435 }, // Bhaiya pulls this to open the gate to Di's home
     ],
     pools: [
-      { type: "dark", x: 525, w: 24, top: GROUND },
-      { type: "dark", x: 295, w: 24, top: GROUND },
+      { type: "water", x: 215, w: 160, top: GROUND },
+      { type: "dark", x: 395, w: 95, top: GROUND },
     ],
     gems: [
-      { type: "water", x: 750, y: 270, makeup: "💄" },
-      { type: "water", x: 830, y: 200, makeup: "🪞" },
-      { type: "fire", x: 225, y: 410 },
-      { type: "fire", x: 390, y: 340 },
+      { type: "fire", x: 205, y: 408, emoji: "🌹" },
+      { type: "fire", x: 355, y: 338, emoji: "🌹" },
+      { type: "fire", x: 565, y: 408, emoji: "🌹" },
+      { type: "fire", x: 725, y: 478, emoji: "🌹" },
     ],
-    fireDoor: [790, 455],
-    waterDoor: [835, 455],
-    hint: "Di: finish makeup & flip switch · Bhaiya: come to Di's home!",
+    fireDoor: [782, 455],
+    waterDoor: [826, 455],
+    hint: "Bhaiya: pull the lever, open the gate & go pick up Di!",
   },
 ];
 // Normalise data: pools/plates/levers sit on a platform "top"
@@ -592,8 +588,20 @@ function loadLevel(idx) {
     warnText: "",
     vStage: L.isVidaai ? "reach" : null,
     vTimer: 0,
-    car: L.isVidaai ? { x: 920, y: GROUND - 48, vx: 0, vy: 0, w: 114, h: 48, onGround: true, wheelRot: 0, fireIn: false, waterIn: false } : null,
+    popups: [],
+    heartCount: 0,
+    hearts: L.isVidaai ? [
+      { x: 500, y: 398 }, { x: 440, y: 380 }, { x: 348, y: 352 }, { x: 292, y: 396 }, { x: 255, y: 392 }, { x: 196, y: 388 },
+    ].map(h => ({ ...h, taken: false })) : [],
+    obstacles: L.isVidaai ? [
+      { type: "puddle", x: 420, w: 36, h: 6 },
+      { type: "cow", x: 328, w: 40, h: 38 },
+      { type: "bump", x: 248, w: 44, h: 12 },
+      { type: "puddle", x: 176, w: 34, h: 6 },
+    ] : [],
+    car: L.isVidaai ? { x: 930, y: GROUND - 48, vx: 0, vy: 0, w: 114, h: 48, onGround: true, wheelRot: 0, fireIn: false, waterIn: false, slow: 0, jumpWasDown: false } : null,
   };
+  if (L.isVidaai) { state.water.hidden = true; } // Di is shown separately, getting ready at home
   document.getElementById("hudLevel").textContent = `Level ${idx + 1} / ${LEVELS.length}`;
   const pbHud = document.getElementById("hudPokeballs");
   pbHud.style.display = L.hasPokeballs ? "inline-block" : "none";
@@ -602,7 +610,8 @@ function loadLevel(idx) {
 
 function updateGemHUD() {
   const taken = state.gems.filter(g => g.taken).length;
-  document.getElementById("hudGems").textContent = `Gems ${taken} / ${state.gems.length}`;
+  const lbl = LEVELS[levelIdx].isVidaai ? "Roses" : "Gems";
+  document.getElementById("hudGems").textContent = `${lbl} ${taken} / ${state.gems.length}`;
   if (state.pokeballs.length) {
     const pTaken = state.pokeballs.filter(p => p.taken).length;
     document.getElementById("hudPokeballs").textContent = `Poké Balls ${pTaken} / ${state.pokeballs.length}`;
@@ -765,6 +774,111 @@ function stepPlayer(p, left, right, jump, solids, speedMul = 1) {
   }
 }
 
+const CAR_PARK_X = 560;
+
+/* =========================================================
+   LEVEL 3 · Vidaai & Homecoming
+   ========================================================= */
+function carHitbox(c) { return { x: c.x + 16, y: c.y + 10, w: c.w - 32, h: c.h - 10 }; }
+function addPopup(x, y, text) { state.popups.push({ x, y, text, life: 70 }); }
+
+function updateVidaai(L) {
+  const c = state.car;
+  const solids = getSolidRects(L);
+  state.vTimer++;
+
+  // 1) Pritish slowly drives the white Scorpio in; Bhaiya waits with crying Di at the door
+  if (state.vStage === "carComing") {
+    state.fire.vx = 0; state.water.vx = 0;
+    c.x = Math.max(CAR_PARK_X, c.x - 1.25);
+    c.wheelRot -= 0.1;
+    if (c.x <= CAR_PARK_X) { state.vStage = "walk"; state.vTimer = 0; }
+    return;
+  }
+
+  // 2) Bhaiya holds Di's hand; ONLY Sayani Di's controls move both of them, slowly, to the car
+  if (state.vStage === "walk") {
+    stepPlayer(state.water, keys["ArrowLeft"], keys["ArrowRight"], keys["ArrowUp"], solids, 0.4);
+    const w = state.water, f = state.fire;
+    f.x = w.x - 34; f.y = w.y; f.vx = w.vx; f.vy = w.vy; f.onGround = w.onGround;
+    f.facing = w.facing; f.phase = w.phase;
+    const carBox = { x: c.x, y: c.y, w: c.w, h: c.h };
+    if (rectsOverlap(w, carBox) || rectsOverlap(f, carBox)) {
+      c.fireIn = true; c.waterIn = true;
+      f.hidden = true; w.hidden = true;
+      state.vStage = "cryWait"; state.vTimer = 0;
+    }
+    return;
+  }
+
+  // 3) Di keeps crying for a moment inside the car
+  if (state.vStage === "cryWait") {
+    if (state.vTimer >= 110) { state.vStage = "drive"; state.vTimer = 0; state.water.crying = false; }
+    return;
+  }
+
+  // 4) Co-op drive home: Ankit = Left (drive) | Sayani = Right (reverse) + Jump
+  if (state.vStage === "drive") {
+    if (c.slow > 0) c.slow--;
+    const accel = (keys["ArrowRight"] ? 0.25 : 0) - (keys["KeyA"] ? 0.28 : 0);
+    const maxL = c.slow > 0 ? 1.1 : 3.3;
+    c.vx = accel !== 0 ? Math.max(-maxL, Math.min(2.4, c.vx + accel)) : c.vx * 0.9;
+    if (c.vx < -maxL) c.vx = -maxL;
+    if (Math.abs(c.vx) < 0.04) c.vx = 0;
+    const jPressed = keys["ArrowUp"] && !c.jumpWasDown;
+    c.jumpWasDown = !!keys["ArrowUp"];
+    if (jPressed && c.onGround) { c.vy = -11.5; c.onGround = false; }
+    c.vy = Math.min(11, c.vy + 0.48);
+    c.x = Math.max(24, Math.min(CAR_PARK_X, c.x + c.vx));   // car can never leave the road
+    c.y += c.vy;
+    if (c.y >= GROUND - c.h) { c.y = GROUND - c.h; c.vy = 0; c.onGround = true; }
+    if (c.y < 200) { c.y = 200; c.vy = Math.max(0, c.vy); } // invisible ceiling
+    c.wheelRot += c.vx * 0.08;
+
+    const hb = carHitbox(c);
+    for (const ob of state.obstacles) {
+      const r = { x: ob.x, y: GROUND - ob.h, w: ob.w, h: ob.h };
+      const hit = rectsOverlap(hb, r);
+      if (!hit) { ob.touch = false; continue; }
+      if (ob.type === "puddle") {
+        c.slow = 14;
+        if (!ob.touch) addPopup(c.x + 20, c.y - 6, "Splash!");
+      } else if (ob.type === "bump") {
+        if (!ob.touch) { c.vy = -4.5; c.onGround = false; c.vx *= 0.5; addPopup(c.x + 40, c.y - 6, "Bump!"); }
+      } else if (ob.type === "cow") {
+        c.vx = 3.4; c.vy = -5; c.onGround = false; ob.moo = 50;
+        if (!ob.touch) addPopup(ob.x + 12, GROUND - 56, "Moooo!");
+      }
+      ob.touch = true;
+    }
+    for (const ob of state.obstacles) if (ob.moo > 0) ob.moo--;
+
+    for (const hr of state.hearts) {
+      if (hr.taken) continue;
+      if (rectsOverlap({ x: c.x + 10, y: c.y, w: c.w - 20, h: c.h }, { x: hr.x - 10, y: hr.y - 10, w: 20, h: 20 })) {
+        hr.taken = true; state.heartCount++;
+      }
+    }
+    for (const p of state.popups) p.life--;
+    state.popups = state.popups.filter(p => p.life > 0);
+
+    if (c.x <= 125) {
+      state.vStage = "homeDance"; state.vTimer = 0;
+      state.fire.hidden = false; state.water.hidden = false;
+      state.fire.crying = false; state.water.crying = false;
+      state.fire.x = 296; state.fire.y = GROUND - 50; state.fire.facing = 1; state.fire.vx = 0; state.fire.onGround = true;
+      state.water.x = 368; state.water.y = GROUND - 50; state.water.facing = -1; state.water.vx = 0; state.water.onGround = true;
+    }
+    return;
+  }
+
+  // 5) Welcome home dance
+  if (state.vStage === "homeDance") {
+    for (const p of state.popups) p.life--;
+    if (state.vTimer === 70) document.getElementById("homeBar").style.display = "flex";
+  }
+}
+
 function update() {
   if (!state) return;
   if (state.cutscene) {
@@ -784,18 +898,21 @@ function update() {
     return;
   }
 
+  // Level 3 after Bhaiya reaches Di's home: car pickup, drive & homecoming
+  if (L.isVidaai && state.vStage !== "reach") { updateVidaai(L); return; }
+
   // Plates & Levers
   state.activeTargets.clear();
   for (const pl of L.plates) {
     const r = { x: pl.x, y: pl.y - 4, w: pl.w, h: pl.h + 6 };
-    if (rectsOverlap(state.fire, r) || rectsOverlap(state.water, r)) {
+    if (rectsOverlap(state.fire, r) || (!L.isVidaai && rectsOverlap(state.water, r))) {
       state.activeTargets.add(pl.target);
     }
   }
   for (const lv of state.levers) {
     // Switches latch ON once touched (no accidental flipping back)
     const r = { x: lv.x - 14, y: lv.y - 10, w: 28, h: 34 };
-    if (!lv.state && (rectsOverlap(state.fire, r) || rectsOverlap(state.water, r))) lv.state = true;
+    if (!lv.state && (rectsOverlap(state.fire, r) || (!L.isVidaai && rectsOverlap(state.water, r)))) lv.state = true;
     if (lv.state) state.activeTargets.add(lv.target);
   }
   for (const g of state.gates) {
@@ -803,70 +920,12 @@ function update() {
     g.progress += ((open ? 1 : 0) - g.progress) * 0.12;
   }
 
-  if (L.isVidaai) {
-    if (state.vStage === "cryWait") {
-      state.vTimer++;
-      if (state.vTimer >= 110) state.vStage = "drive";
-      return;
-    }
-    if (state.vStage === "drive") {
-      const c = state.car;
-      // Ankit Bhaiya: ONLY Left (KeyA) to drive home; Sayani Di: Right (ArrowRight) & Jump (ArrowUp)
-      const accel = (keys["ArrowRight"] ? 0.25 : 0) - (keys["KeyA"] ? 0.28 : 0);
-      c.vx = accel !== 0 ? Math.max(-3.4, Math.min(2.4, c.vx + accel)) : c.vx * 0.9;
-      if (Math.abs(c.vx) < 0.04) c.vx = 0;
-      const jPressed = keys["ArrowUp"] && !c.jumpWasDown;
-      c.jumpWasDown = !!keys["ArrowUp"];
-      if (jPressed && c.onGround) { c.vy = -12.0; c.onGround = false; }
-      c.vy = Math.min(11, c.vy + 0.48);
-      c.x = Math.max(24, Math.min(760, c.x + c.vx));
-      c.y += c.vy;
-      if (c.y >= GROUND - c.h) { c.y = GROUND - c.h; c.vy = 0; c.onGround = true; }
-      c.wheelRot += c.vx * 0.08;
-      // Small road puddle bump (tight wheelbase hitbox so jumping over is easy)
-      for (const pool of L.pools) {
-        const pr = { x: pool.x + 6, y: pool.y, w: Math.max(8, pool.w - 12), h: pool.h };
-        if (rectsOverlap({ x: c.x + 28, y: c.y, w: c.w - 56, h: c.h }, pr) && c.onGround) {
-          c.vx = 2.2; c.vy = -4.2; c.onGround = false;
-        }
-      }
-      if (c.x <= 75) {
-        state.vStage = "homeDance";
-        state.vTimer = 0;
-        state.water.crying = false;
-        state.fire.hidden = false; state.water.hidden = false;
-        state.fire.x = 160; state.fire.y = GROUND - 50; state.fire.facing = 1;
-        state.water.x = 214; state.water.y = GROUND - 50; state.water.facing = -1;
-      }
-      return;
-    }
-    if (state.vStage === "homeDance") {
-      state.vTimer++;
-      if (state.vTimer === 60) document.getElementById("homeBar").style.display = "flex";
-      return;
-    }
-  }
-
   const solids = getSolidRects(L);
-  if (L.isVidaai && state.vStage === "arrival") {
-    // Bhaiya holds Sayani Di's hand: ONLY Bhaiya's controls move BOTH together slowly until they hop into the SUV!
-    stepPlayer(state.fire, keys["KeyA"], keys["KeyD"], keys["KeyW"], solids, 0.42);
-    stepPlayer(state.water, keys["KeyA"], keys["KeyD"], keys["KeyW"], solids, 0.42);
-    // Keep Di right beside Bhaiya holding his hand
-    state.water.x = state.fire.x + 24;
-    state.water.y = state.fire.y;
-    state.water.facing = state.fire.facing;
-  } else {
-    stepPlayer(state.fire, keys["KeyA"], keys["KeyD"], keys["KeyW"], solids, 1);
-    stepPlayer(state.water, keys["ArrowLeft"], keys["ArrowRight"], keys["ArrowUp"], solids, 1);
-    if (L.isVidaai && state.vStage === "reach") {
-      // Sayani Di stays inside her home until Bhaiya arrives to pick her up!
-      if (state.water.x < 692) { state.water.x = 692; state.water.vx = 0; }
-      if (state.water.y > 245) { state.water.y = 245; state.water.vy = 0; state.water.onGround = true; }
-    }
-  }
+  stepPlayer(state.fire, keys["KeyA"], keys["KeyD"], keys["KeyW"], solids, 1);
+  // In Level 3 Sayani Di stays at home doing her makeup until Bhaiya arrives
+  if (!L.isVidaai) stepPlayer(state.water, keys["ArrowLeft"], keys["ArrowRight"], keys["ArrowUp"], solids, 1);
 
-  // Gems
+  // Gems (roses on Level 3)
   for (const gm of state.gems) {
     if (gm.taken) continue;
     const gr = { x: gm.x - 10, y: gm.y - 10, w: 20, h: 20 };
@@ -881,46 +940,22 @@ function update() {
     if (rectsOverlap(state.fire, pr)) { pb.taken = true; updateGemHUD(); }
   }
 
-  // Vidaai arrival: Pritish drives in with White Scorpio; Bhaiya holds crying Di's hand & both hop in together
-  if (L.isVidaai && state.vStage === "arrival") {
-    const c = state.car;
-    if (c.x > 665) {
-      c.x = Math.max(665, c.x - 2.6);
-      c.wheelRot -= 0.14;
-    } else {
-      const carBox = { x: c.x, y: c.y, w: c.w, h: c.h };
-      if (rectsOverlap(state.fire, carBox) || rectsOverlap(state.water, carBox)) {
-        c.fireIn = true; c.waterIn = true;
-        state.fire.hidden = true; state.water.hidden = true;
-        state.vStage = "cryWait";
-        state.vTimer = 0;
-      }
-    }
-  }
-
   // Hazards
   for (const pool of L.pools) {
-    if (L.isVidaai && state.vStage !== "reach") continue;
     const pr = { x: pool.x + 4, y: pool.y, w: pool.w - 8, h: pool.h };
     if (rectsOverlap(state.fire, pr) && pool.type !== "fire") { state.fire.dead = true; state.deathTimer = 28; }
-    if (rectsOverlap(state.water, pr) && pool.type !== "water") { state.water.dead = true; state.deathTimer = 28; }
+    if (!L.isVidaai && rectsOverlap(state.water, pr) && pool.type !== "water") { state.water.dead = true; state.deathTimer = 28; }
   }
 
   // Doors
   const fDoor = { x: L.fireDoor[0], y: L.fireDoor[1], w: 36, h: 50 };
   const wDoor = { x: L.waterDoor[0], y: L.waterDoor[1], w: 36, h: 50 };
   if (L.isVidaai) {
-    // In Level 3, Bhaiya reaches Sayani Di's home door to pick her up!
-    if (state.vStage === "reach" && rectsOverlap(state.fire, fDoor)) {
-      if (state.gems.some(g => g.makeup && !g.taken)) {
-        state.warnText = "Sayani Di must finish her makeup (💄 🪞) first!";
-        state.warnTimer = 90;
-        return;
-      }
-      state.vStage = "arrival";
-      state.water.crying = true;
-      state.fire.x = 790; state.fire.y = GROUND - 50;
-      state.water.x = 814; state.water.y = GROUND - 50;
+    // Bhaiya reaches Sayani Di's home -> she starts crying, Pritish drives in with the White Scorpio
+    if (rectsOverlap(state.fire, fDoor)) {
+      state.vStage = "carComing"; state.vTimer = 0;
+      state.fire.x = 796; state.fire.y = GROUND - 50; state.fire.vx = 0; state.fire.vy = 0; state.fire.facing = 1; state.fire.onGround = true;
+      state.water.x = 839; state.water.y = GROUND - 50; state.water.facing = 1; state.water.hidden = false; state.water.crying = true;
     }
   } else if (rectsOverlap(state.fire, fDoor) && rectsOverlap(state.water, wDoor)) {
     if (L.hasPokeballs && state.pokeballs.some(pb => !pb.taken)) {
@@ -947,7 +982,6 @@ function update() {
     }
   }
 }
-
 /* =========================================================
    RENDER
    ========================================================= */
@@ -1402,6 +1436,25 @@ function drawFrontHuman(o) {
     ctx.fillStyle = o.buttons;
     for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(o.x, shY + 5 + k * ((hipY - shY - 6) / 3), 0.9, 0, Math.PI * 2); ctx.fill(); }
   }
+  if (o.saree && !sitting) { // flowing saree skirt with pleats, zari border and a pallu sash
+    const fy = o.y - 3, w0 = hw * 1.15, w1 = hw * 1.15 + 9;
+    const sg = ctx.createLinearGradient(o.x - w1, 0, o.x + w1, 0);
+    sg.addColorStop(0, shade(o.top, -0.28)); sg.addColorStop(0.5, o.top); sg.addColorStop(1, shade(o.top, -0.15));
+    ctx.fillStyle = sg; ctx.strokeStyle = "rgba(15,4,6,.5)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(o.x - w0, hipY - 1); ctx.lineTo(o.x + w0, hipY - 1);
+    ctx.quadraticCurveTo(o.x + w1 + 2, (hipY + fy) / 2, o.x + w1, fy); ctx.lineTo(o.x - w1, fy);
+    ctx.quadraticCurveTo(o.x - w1 - 2, (hipY + fy) / 2, o.x - w0, hipY - 1);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(0,0,0,.2)"; ctx.lineWidth = 0.8;
+    for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(o.x + k * hw * 0.45, hipY + 3); ctx.lineTo(o.x + k * w1 * 0.5, fy - 2); ctx.stroke(); }
+    ctx.fillStyle = o.trim || "#e8b54a"; ctx.fillRect(o.x - w1, fy - 3, w1 * 2, 3);
+    ctx.strokeStyle = o.trim || "#e8b54a"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(o.x - sw * 0.8, shY + 3); ctx.quadraticCurveTo(o.x + sw * 0.3, (shY + hipY) / 2, o.x + hw * 0.9, hipY + 1); ctx.stroke();
+  }
+  if (o.buttons) {
+    ctx.fillStyle = o.buttons;
+    for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(o.x, shY + 5 + k * ((hipY - shY - 6) / 3), 0.9, 0, Math.PI * 2); ctx.fill(); }
+  }
   if (o.collar) { ctx.fillStyle = o.collar; ctx.beginPath(); ctx.moveTo(o.x - 3.5, shY); ctx.lineTo(o.x, shY + 5); ctx.lineTo(o.x + 3.5, shY); ctx.closePath(); ctx.fill(); }
 
   // --- neck + head
@@ -1575,7 +1628,7 @@ function drawPlayer(p, label, t) {
     }
     ctx.restore();
   }
-  if (!state.cutscene) {
+  if (!state.cutscene && !(LEVELS[levelIdx].isVidaai && (state.vStage === "walk" || state.vStage === "carComing"))) {
     ctx.save();
     ctx.fillStyle = "rgba(251,243,228,.95)";
     ctx.font = "bold 10px Georgia, serif";
@@ -2133,7 +2186,7 @@ function drawScorpio(c, t) {
     ctx.save(); ctx.beginPath(); ctx.arc(x + 87.5, y + 13, 4.5, 0, Math.PI * 2); ctx.clip();
     if (sayaniFace.complete && sayaniFace.naturalWidth > 0) ctx.drawImage(sayaniFace, x + 83, y + 8.5, 9, 9);
     ctx.restore();
-    if (state.vStage === "cryWait" || state.water.crying) {
+    if (state.vStage === "cryWait") {
       ctx.fillStyle = "#38bdf8";
       const pr = (t * 0.003) % 1;
       ctx.beginPath(); ctx.arc(x + 85, y + 16 + pr * 12, 1.8, 0, Math.PI * 2); ctx.fill();
@@ -2157,51 +2210,335 @@ function drawScorpio(c, t) {
   ctx.restore();
 }
 
-function drawVidaaiScene(t) {
+/* ---------- Level 3 scenery & characters ---------- */
+function heartPath(x, y, s) {
+  ctx.beginPath();
+  ctx.moveTo(x, y + s * 0.9);
+  ctx.bezierCurveTo(x - s * 1.5, y - s * 0.2, x - s * 0.7, y - s * 1.2, x, y - s * 0.4);
+  ctx.bezierCurveTo(x + s * 0.7, y - s * 1.2, x + s * 1.5, y - s * 0.2, x, y + s * 0.9);
+  ctx.closePath();
+}
+
+function drawVidaaiBack(t) {
   ctx.save();
-  // Bhaiya's Home (Left)
-  ctx.fillStyle = "#4a101d"; ctx.fillRect(26, 445, 76, 60);
-  ctx.fillStyle = "#7f1d1d";
-  ctx.beginPath(); ctx.moveTo(20, 445); ctx.lineTo(64, 415); ctx.lineTo(108, 445); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = "#fde68a"; ctx.font = "bold 10px Georgia, serif"; ctx.textAlign = "center";
-  ctx.fillText("Bhaiya's Home", 64, 409);
-
-  // Sayani Di's Home (Right)
-  ctx.fillStyle = "#4a101d"; ctx.fillRect(775, 445, 95, 60);
-  ctx.fillStyle = "#7f1d1d";
-  ctx.beginPath(); ctx.moveTo(768, 445); ctx.lineTo(822, 415); ctx.lineTo(876, 445); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = "#fde68a"; ctx.fillText("Sayani Di's Home", 822, 409);
-
-  // Makeup vanity mirror in Di's room
-  ctx.fillStyle = "#78350f"; ctx.fillRect(845, 278, 28, 17);
-  ctx.fillStyle = "#bae6fd"; ctx.beginPath(); ctx.ellipse(859, 268, 7, 10, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "#d9a441"; ctx.lineWidth = 1.5; ctx.stroke();
-
-  if (state.vStage !== "reach" && state.vStage !== "homeDance" && state.car) {
-    drawScorpio(state.car, t);
+  // night sky
+  const sky = ctx.createLinearGradient(0, 0, 0, 505);
+  sky.addColorStop(0, "#080519"); sky.addColorStop(0.6, "#26092a"); sky.addColorStop(1, "#4d1024");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, 900, 505);
+  for (let i = 0; i < 80; i++) {
+    const sx = (i * 127 + 31) % 900, sy = (i * 61 + 17) % 300;
+    const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.002 + i));
+    ctx.fillStyle = `rgba(255,248,220,${tw * 0.85})`;
+    const sz = i % 6 === 0 ? 2.2 : 1.2;
+    ctx.fillRect(sx, sy, sz, sz);
   }
-  if (state.vStage === "homeDance") {
-    drawScorpio(state.car, t);
-    // Pritish dancing alongside Bhaiya & smiling Di!
+  // glowing moon
+  const mg = ctx.createRadialGradient(790, 92, 6, 790, 92, 70);
+  mg.addColorStop(0, "rgba(255,244,200,.55)"); mg.addColorStop(1, "rgba(255,244,200,0)");
+  ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(790, 92, 70, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fff4c9"; ctx.beginPath(); ctx.arc(790, 92, 24, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(225,205,155,.55)";
+  ctx.beginPath(); ctx.arc(782, 86, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(799, 99, 3.5, 0, Math.PI * 2); ctx.fill();
+
+  // distant village silhouettes with glowing windows
+  const village = [[160, 64, 44], [236, 46, 34], [320, 70, 52], [415, 52, 38], [480, 78, 46], [575, 50, 32], [640, 66, 40]];
+  for (const [vx, vw, vh] of village) {
+    ctx.fillStyle = "#170612";
+    ctx.fillRect(vx, 505 - vh - 22, vw, vh + 22);
+    ctx.beginPath(); ctx.moveTo(vx - 4, 505 - vh - 22); ctx.lineTo(vx + vw / 2, 505 - vh - 42); ctx.lineTo(vx + vw + 4, 505 - vh - 22); ctx.closePath(); ctx.fill();
+    for (let k = 0; k < 3; k++) {
+      const on = Math.sin(t * 0.0015 + vx + k * 3) > -0.6;
+      if (on) { ctx.fillStyle = "rgba(253,224,120,.8)"; ctx.fillRect(vx + 8 + k * 17, 505 - vh - 8, 7, 8); }
+    }
+  }
+  // swaying coconut/mango trees
+  for (const tx of [135, 300, 535, 705]) {
+    ctx.strokeStyle = "#1c0a12"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(tx, 505); ctx.quadraticCurveTo(tx + 4, 440, tx + 2 + Math.sin(t * 0.001 + tx) * 2, 410); ctx.stroke();
+    ctx.fillStyle = "#12251a";
+    for (let k = 0; k < 5; k++) {
+      const a = -Math.PI / 2 + (k - 2) * 0.55 + Math.sin(t * 0.0012 + k) * 0.05;
+      ctx.beginPath(); ctx.ellipse(tx + 2 + Math.cos(a) * 15, 410 + Math.sin(a) * 15, 17, 5, a, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // string of fairy lights across the sky
+  ctx.strokeStyle = "rgba(255,230,180,.25)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, 108);
+  for (let x = 0; x <= 900; x += 30) ctx.lineTo(x, 108 + Math.sin(x * 0.02) * 6 + 10);
+  ctx.stroke();
+  for (let x = 12; x < 900; x += 30) {
+    const glow = 0.4 + 0.6 * Math.abs(Math.sin(t * 0.004 + x));
+    ctx.fillStyle = (x / 30 | 0) % 2 ? `rgba(255,190,60,${glow})` : `rgba(244,114,182,${glow})`;
+    ctx.beginPath(); ctx.arc(x, 108 + Math.sin(x * 0.02) * 6 + 13, 3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // ---- Bhaiya's home (left)
+  const bx0 = 22, bx1 = 128, btop = 405;
+  const bg = ctx.createLinearGradient(0, btop, 0, 505); bg.addColorStop(0, "#6a1730"); bg.addColorStop(1, "#431020");
+  ctx.fillStyle = bg; ctx.fillRect(bx0, btop, bx1 - bx0, 505 - btop);
+  ctx.fillStyle = "#8f1d22";
+  ctx.beginPath(); ctx.moveTo(bx0 - 9, btop); ctx.lineTo((bx0 + bx1) / 2, btop - 40); ctx.lineTo(bx1 + 9, btop); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#d9a441"; ctx.lineWidth = 2; ctx.stroke();
+  const dg = ctx.createLinearGradient(0, 440, 0, 505); dg.addColorStop(0, "#fde68a"); dg.addColorStop(1, "#f59e0b");
+  ctx.fillStyle = dg; ctx.beginPath(); ctx.moveTo(52, 505); ctx.lineTo(52, 462); ctx.arc(68, 462, 16, Math.PI, 0); ctx.lineTo(84, 505); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#d9a441"; ctx.stroke();
+  for (const wx of [30, 100]) { ctx.fillStyle = "rgba(253,224,120,.85)"; ctx.fillRect(wx, 425, 18, 20); ctx.strokeStyle = "#d9a441"; ctx.strokeRect(wx, 425, 18, 20); }
+  for (let x = bx0 - 6; x <= bx1 + 6; x += 9) { // marigold string
+    ctx.fillStyle = (x / 9 | 0) % 2 ? "#f59e0b" : "#fb923c";
+    ctx.beginPath(); ctx.arc(x, btop + 2 + Math.sin(x * 0.4) * 2, 3, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = "#fde68a"; ctx.font = "bold 11px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText("Bhaiya's Home", (bx0 + bx1) / 2, btop - 47);
+
+  // ---- Sayani Di's home (right) – open front so we can see her getting ready
+  const dx0 = 770, dx1 = 880, dtop = 395;
+  ctx.fillStyle = "#4a1226"; ctx.fillRect(dx0, dtop, dx1 - dx0, 505 - dtop);
+  const room = ctx.createLinearGradient(0, dtop + 8, 0, 505);
+  room.addColorStop(0, "#f59e0b"); room.addColorStop(1, "#7c2d12");
+  ctx.fillStyle = room; ctx.fillRect(dx0 + 5, dtop + 12, dx1 - dx0 - 10, 505 - dtop - 12);
+  ctx.fillStyle = "rgba(255,240,200,.18)"; ctx.fillRect(dx0 + 5, dtop + 12, dx1 - dx0 - 10, 8);
+  ctx.fillStyle = "#8f1d22";
+  ctx.beginPath(); ctx.moveTo(dx0 - 10, dtop); ctx.lineTo((dx0 + dx1) / 2, dtop - 46); ctx.lineTo(dx1 + 10, dtop); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#d9a441"; ctx.lineWidth = 2; ctx.stroke();
+  for (let x = dx0 - 8; x <= dx1 + 8; x += 9) {
+    ctx.fillStyle = (x / 9 | 0) % 2 ? "#f59e0b" : "#fb923c";
+    ctx.beginPath(); ctx.arc(x, dtop + 2 + Math.sin(x * 0.4) * 2, 3, 0, Math.PI * 2); ctx.fill();
+  }
+  // door frame on the left of the open front
+  ctx.strokeStyle = "#d9a441"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(777, 505); ctx.lineTo(777, 455); ctx.arc(788, 455, 11, Math.PI, 0); ctx.lineTo(799, 505); ctx.stroke();
+  // dressing table with a glowing vanity mirror
+  ctx.fillStyle = "#6b3410"; ctx.fillRect(806, 478, 38, 5);
+  ctx.fillRect(809, 483, 4, 22); ctx.fillRect(837, 483, 4, 22);
+  const gl = ctx.createLinearGradient(808, 420, 842, 475);
+  gl.addColorStop(0, "#e0f2fe"); gl.addColorStop(1, "#93c5fd");
+  ctx.fillStyle = "#e3b341"; ctx.beginPath(); ctx.ellipse(825, 448, 19, 29, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(825, 448, 15.5, 25, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(816, 430, 2, 18);
+  for (let k = 0; k < 10; k++) { // vanity bulbs
+    const a = (k / 10) * Math.PI * 2, glow = 0.5 + 0.5 * Math.sin(t * 0.006 + k);
+    ctx.fillStyle = `rgba(255,243,170,${0.5 + glow * 0.5})`;
+    ctx.beginPath(); ctx.arc(825 + Math.cos(a) * 21, 448 + Math.sin(a) * 31, 1.8, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = "#dc2626"; ctx.fillRect(811, 470, 3, 8); ctx.fillStyle = "#e3b341"; ctx.fillRect(811, 474, 3, 4); // lipstick on table
+  ctx.fillStyle = "#ec4899"; ctx.fillRect(818, 472, 5, 6);                                                     // perfume
+  ctx.strokeStyle = "#fde047"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(832, 476, 3, 0, Math.PI * 2); ctx.stroke(); // bangle
+  ctx.fillStyle = "#fde68a"; ctx.font = "bold 11px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText("Sayani Di's Home", (dx0 + dx1) / 2, dtop - 53);
+  ctx.restore();
+}
+
+/* Sayani Di getting ready at home (happy!) - lipstick, hand mirror, fixing her hair */
+function diFrontHead(hx, hy, r, t, lipAlpha, happy) {
+  // red veil behind her head
+  ctx.fillStyle = "#c8183a";
+  ctx.beginPath();
+  ctx.moveTo(hx - r * 1.05, hy - r * 0.5);
+  ctx.quadraticCurveTo(hx - r * 1.6, hy + r * 1.2, hx - r * 1.2, hy + r * 2.2);
+  ctx.lineTo(hx + r * 1.2, hy + r * 2.2);
+  ctx.quadraticCurveTo(hx + r * 1.6, hy + r * 1.2, hx + r * 1.05, hy - r * 0.5);
+  ctx.closePath(); ctx.fill();
+  photoHead(sayaniFace, "#7dd3fc")(hx, hy, r);
+  ctx.fillStyle = `rgba(255,70,110,${happy ? 0.38 : 0.2})`;
+  ctx.beginPath(); ctx.ellipse(hx - r * 0.55, hy + r * 0.3, r * 0.2, r * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(hx + r * 0.55, hy + r * 0.3, r * 0.2, r * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = `rgba(214,18,58,${lipAlpha})`;
+  ctx.beginPath(); ctx.ellipse(hx, hy + r * 0.5, r * 0.26, r * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+  // shola mukut crown
+  ctx.fillStyle = "#fffaf0";
+  ctx.beginPath(); ctx.arc(hx, hy - r * 0.55, r * 0.95, Math.PI * 1.08, Math.PI * 1.92); ctx.lineTo(hx + r * 0.6, hy - r * 0.75); ctx.arc(hx, hy - r * 0.55, r * 0.6, Math.PI * 1.9, Math.PI * 1.1, true); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#d4a040";
+  for (let k = 0; k < 5; k++) { const a = Math.PI * (1.15 + k * 0.17); ctx.beginPath(); ctx.arc(hx + Math.cos(a) * r * 0.8, hy - r * 0.55 + Math.sin(a) * r * 0.8, 1, 0, Math.PI * 2); ctx.fill(); }
+}
+
+function drawDiMakeup(t) {
+  const X = 852;
+  const cyc = (t % 9000) / 9000;
+  const ease = (u) => u * u * (3 - 2 * u);
+  const track = (kf, resolve) => {
+    for (let i = 0; i < kf.length - 1; i++) {
+      const [t0, n0] = kf[i], [t1, n1] = kf[i + 1];
+      if (cyc >= t0 && cyc <= t1) {
+        const u = t1 === t0 ? 1 : ease((cyc - t0) / (t1 - t0));
+        const a = resolve(n0), b = resolve(n1);
+        return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
+      }
+    }
+    return resolve(kf[kf.length - 1][1]);
+  };
+  const KR = [[0, "rest"], [0.05, "mouth"], [0.30, "mouth"], [0.37, "mirror"], [0.64, "mirror"], [0.71, "rest"], [1, "rest"]];
+  const KL = [[0, "rest"], [0.70, "rest"], [0.77, "hair"], [0.87, "hair"], [0.93, "rest"], [1, "rest"]];
+  const lipstickOn = cyc < 0.34, mirrorOn = cyc >= 0.34 && cyc < 0.68, happy = cyc > 0.88;
+  const lipAlpha = cyc > 0.1 ? 0.85 : 0.2;
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(X, GROUND + 1, 17, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+  const r = drawFrontHuman({
+    x: X, y: GROUND, h: 54, skin: "#d29a74", top: "#b3122e", bottom: "#8f0d22", shoes: "#d4a040",
+    saree: true, trim: "#e8b54a", headR: 8.8, bob: Math.sin(t * 0.003) * 0.5,
+    head: (hx, hy, hr) => diFrontHead(hx, hy, hr, t, lipAlpha, happy),
+    hands: (hd, B) => ({
+      R: track(KR, n => n === "mouth" ? { x: hd.x + hd.r * 0.42 + Math.sin(t * 0.02) * 0.8, y: hd.y + hd.r * 0.62 }
+        : n === "mirror" ? { x: hd.x + hd.r * 2.0, y: hd.y + hd.r * 0.35 }
+        : { x: X + B.sw + 4, y: B.hipY + 1 }),
+      L: track(KL, n => n === "hair" ? { x: hd.x - hd.r * 1.0, y: hd.y - hd.r * 0.05 + Math.sin(t * 0.014) * 1.4 }
+        : { x: X - B.sw - 4, y: B.hipY + 1 }),
+    }),
+    propR: (hand) => {
+      if (lipstickOn) { // lipstick tube
+        ctx.fillStyle = "#e3b341"; ctx.fillRect(hand.x - 1.3, hand.y - 1, 2.6, 4);
+        ctx.fillStyle = "#dc2626"; ctx.fillRect(hand.x - 1, hand.y - 5.5, 2, 4.5);
+      } else if (mirrorOn) { // hand mirror
+        ctx.save(); ctx.translate(hand.x, hand.y - 6); ctx.rotate(-0.2);
+        ctx.fillStyle = "#b8862b"; ctx.fillRect(-1, 3, 2, 6);
+        ctx.fillStyle = "#e3b341"; ctx.beginPath(); ctx.ellipse(0, -1, 5.2, 6.8, 0, 0, Math.PI * 2); ctx.fill();
+        const mg = ctx.createLinearGradient(-4, -6, 4, 5); mg.addColorStop(0, "#f0f9ff"); mg.addColorStop(1, "#93c5fd");
+        ctx.fillStyle = mg; ctx.beginPath(); ctx.ellipse(0, -1, 3.9, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(255,255,255,${0.4 + 0.4 * Math.sin(t * 0.01)})`; ctx.fillRect(-2.5, -4.5, 1, 3.5);
+        ctx.restore();
+      }
+    },
+  });
+  if (happy || mirrorOn) { // happy hearts around her
+    for (let k = 0; k < 3; k++) {
+      const pr = ((t * 0.0006) + k * 0.33) % 1;
+      ctx.save(); ctx.globalAlpha = (1 - pr) * 0.9; ctx.fillStyle = "#ff4d6d";
+      heartPath(r.head.x - 14 + k * 12, r.head.y - 14 - pr * 16, 2.6); ctx.fill(); ctx.restore();
+    }
+  }
+  ctx.save(); ctx.fillStyle = "rgba(251,243,228,.95)"; ctx.font = "bold 10px Georgia, serif"; ctx.textAlign = "center";
+  ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 3;
+  ctx.restore();
+}
+
+function drawObstacle(ob, t) {
+  ctx.save();
+  if (ob.type === "puddle") {
+    ctx.fillStyle = "rgba(30,20,70,.95)";
+    ctx.beginPath(); ctx.ellipse(ob.x + ob.w / 2, GROUND + 0.5, ob.w / 2, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(160,170,255,.55)"; ctx.lineWidth = 1;
+    const rp = (t * 0.002) % 1;
+    ctx.beginPath(); ctx.ellipse(ob.x + ob.w / 2, GROUND, ob.w * 0.18 + rp * ob.w * 0.25, 1.5 + rp * 1.6, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "rgba(190,200,255,.5)"; ctx.fillRect(ob.x + 6, GROUND - 1.5, ob.w * 0.3, 1.2);
+  } else if (ob.type === "bump") { // yellow-black speed breaker
+    ctx.beginPath(); ctx.moveTo(ob.x, GROUND); ctx.quadraticCurveTo(ob.x + ob.w / 2, GROUND - ob.h * 2, ob.x + ob.w, GROUND); ctx.closePath();
+    ctx.fillStyle = "#facc15"; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.fillStyle = "#111";
+    for (let k = 0; k < 6; k++) ctx.fillRect(ob.x + 4 + k * 8, GROUND - ob.h - 2, 4, ob.h + 3);
+    ctx.restore();
+  } else if (ob.type === "cow") { // funny road cow
+    const cx = ob.x + ob.w / 2, by = GROUND;
+    const sw = Math.sin(t * 0.004) * 3;
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath(); ctx.ellipse(cx + 2, by - 22, 17, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#e5e7eb"; // legs
+    for (const lx of [cx - 11, cx - 5, cx + 7, cx + 13]) ctx.fillRect(lx, by - 17, 3.5, 17);
+    ctx.fillStyle = "#3b2a1e"; for (const lx of [cx - 11, cx - 5, cx + 7, cx + 13]) ctx.fillRect(lx, by - 3, 3.5, 3);
+    ctx.fillStyle = "#6b4a2f"; // patches
+    ctx.beginPath(); ctx.ellipse(cx + 6, by - 24, 6, 5, 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx - 7, by - 20, 4.5, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f8fafc"; // head facing the approaching car
+    ctx.beginPath(); ctx.ellipse(cx - 18, by - 28, 8, 7, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f9a8b8"; ctx.beginPath(); ctx.ellipse(cx - 23, by - 25, 4.5, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(cx - 19, by - 30, 1.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#e7d9b0"; ctx.lineWidth = 2; // horns
+    ctx.beginPath(); ctx.moveTo(cx - 17, by - 34); ctx.lineTo(cx - 19, by - 39); ctx.moveTo(cx - 13, by - 34); ctx.lineTo(cx - 12, by - 39); ctx.stroke();
+    ctx.strokeStyle = "#e5e7eb"; ctx.lineWidth = 2.2; // swishing tail
+    ctx.beginPath(); ctx.moveTo(cx + 18, by - 26); ctx.quadraticCurveTo(cx + 24 + sw, by - 20, cx + 21 + sw, by - 11); ctx.stroke();
+    ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(cx - 13, by - 21, 2, 0, Math.PI * 2); ctx.fill(); // bell
+  }
+  ctx.restore();
+}
+
+function drawVidaaiFront(t) {
+  const st = state.vStage, c = state.car;
+  // asphalt road over the floor
+  const rg = ctx.createLinearGradient(0, GROUND, 0, 540);
+  rg.addColorStop(0, "#34343d"); rg.addColorStop(1, "#18181e");
+  ctx.fillStyle = rg; ctx.fillRect(20, GROUND, 860, 35);
+  ctx.fillStyle = "#facc15"; ctx.fillRect(20, GROUND, 860, 2);
+  ctx.fillStyle = "rgba(255,255,255,.55)";
+  const off = (-(c ? c.x : 0) * 1.0) % 60;
+  for (let x = 20 + off - 60; x < 880; x += 60) if (x > 20) ctx.fillRect(x, 524, 28, 3);
+
+  if (st === "reach") drawDiMakeup(t);
+
+  if (st !== "reach" && st !== "homeDance") {
+    for (const ob of state.obstacles) drawObstacle(ob, t);
+    for (const hr of state.hearts) {
+      if (hr.taken) continue;
+      const bob = Math.sin(t * 0.005 + hr.x) * 3;
+      ctx.save(); ctx.shadowColor = "#ff4d6d"; ctx.shadowBlur = 9; ctx.fillStyle = "#ff4d6d";
+      heartPath(hr.x, hr.y + bob, 7); ctx.fill(); ctx.restore();
+    }
+  }
+  if (st !== "reach" && c) drawScorpio(c, t);
+
+  if (st === "homeDance") {
+    // Pritish hops out and dances with Bhaiya & a smiling Di
     const b = Math.sin(t * 0.014);
     const pr = drawFrontHuman({
-      x: 262, y: GROUND, h: 44, skin: "#cf966f", top: "#6d28d9", bottom: "#1f2937", shoes: "#111", shortSleeve: true,
+      x: 450, y: GROUND, h: 44, skin: "#cf966f", top: "#6d28d9", bottom: "#1f2937", shoes: "#111", shortSleeve: true,
       bob: -Math.abs(b) * 3, kneeL: Math.max(0, b), kneeR: Math.max(0, -b),
       head: (hx, hy, hr) => frontHead(hx, hy, hr, { skin: "#cf966f", hair: "#120c0a", sunglasses: true, mouth: "smile" }),
       hands: (hd, B) => ({ L: { x: hd.x - 15, y: B.shY - 12 - b * 5 }, R: { x: hd.x + 15, y: B.shY - 12 + b * 5 } }),
     });
     ctx.fillStyle = "#fde68a"; ctx.font = "bold 10px Georgia, serif"; ctx.textAlign = "center";
-    ctx.fillText("Pritish", 262, pr.head.y - pr.head.r - 8);
+    ctx.fillText("Pritish", 450, pr.head.y - pr.head.r - 8);
   }
+}
 
-  // Draw clasped hands when Bhaiya holds Sayani Di's hand walking to the White Scorpio
-  if (LEVELS[levelIdx].isVidaai && state.vStage === "arrival" && !state.fire.hidden && !state.water.hidden) {
-    ctx.save();
+function drawVidaaiOverlay(t) {
+  const st = state.vStage;
+  ctx.save();
+  // cute hand-holding while walking to the car
+  if (st === "walk" && !state.fire.hidden && !state.water.hidden) {
     const hx = (state.fire.x + state.fire.w / 2 + state.water.x + state.water.w / 2) / 2;
-    const hy = state.fire.y + 32;
+    const hy = state.fire.y + 33;
     ctx.fillStyle = "#d29a74"; ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(hx, hy, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.restore();
+    const pr = (t * 0.0008) % 1;
+    ctx.globalAlpha = 1 - pr; ctx.fillStyle = "#ff4d6d";
+    heartPath(hx, hy - 24 - pr * 18, 4); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  // heart counter while driving
+  if (st === "drive") {
+    ctx.fillStyle = "rgba(18,2,6,.7)"; ctx.fillRect(28, 28, 92, 24);
+    ctx.strokeStyle = "#d9a441"; ctx.strokeRect(28, 28, 92, 24);
+    ctx.fillStyle = "#ff4d6d"; heartPath(44, 40, 5.5); ctx.fill();
+    ctx.fillStyle = "#fde68a"; ctx.font = "bold 13px Georgia, serif"; ctx.textAlign = "left";
+    ctx.fillText(`${state.heartCount} / ${state.hearts.length}`, 58, 45);
+  }
+  // popups (Splash! Bump! Moooo!)
+  for (const p of state.popups) {
+    ctx.globalAlpha = Math.min(1, p.life / 30);
+    ctx.fillStyle = "#fde68a"; ctx.font = "bold 13px Georgia, serif"; ctx.textAlign = "center";
+    ctx.shadowColor = "rgba(0,0,0,.9)"; ctx.shadowBlur = 3;
+    ctx.fillText(p.text, p.x, p.y - (70 - p.life) * 0.3);
+  }
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  // finale: fireworks + confetti
+  if (st === "homeDance") {
+    for (let f = 0; f < 4; f++) {
+      const cyc = ((t * 0.0005 + f * 0.27) % 1);
+      const fx = 140 + f * 210 + Math.sin(f * 7) * 30, fy = 90 + (f % 2) * 55;
+      if (cyc > 0.7) continue;
+      const rad = cyc * 120, a = 1 - cyc / 0.7;
+      const hue = (f * 85 + (t * 0.05)) % 360;
+      for (let k = 0; k < 20; k++) {
+        const ang = (k / 20) * Math.PI * 2;
+        ctx.fillStyle = `hsla(${hue},95%,65%,${a})`;
+        ctx.beginPath(); ctx.arc(fx + Math.cos(ang) * rad, fy + Math.sin(ang) * rad + cyc * cyc * 40, 2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    for (let i = 0; i < 70; i++) {
+      const sp = 0.03 + (i % 4) * 0.012;
+      const cx = (i * 71 + Math.sin(t * 0.002 + i) * 20) % 880 + 10;
+      const cy = (t * sp + i * 83) % 520;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.004 + i);
+      ctx.fillStyle = ["#f43f5e", "#fbbf24", "#38bdf8", "#a78bfa", "#34d399"][i % 5];
+      ctx.fillRect(-2.5, -1.5, 5, 3); ctx.restore();
+    }
   }
   ctx.restore();
 }
@@ -2227,17 +2564,21 @@ function render(t) {
     ctx.fillStyle = "rgba(217,164,65,.45)";
     ctx.font = "14px Georgia, serif";
     ctx.textAlign = "center";
-    ctx.fillText("॥ শুভ বিবাহ · Walk together to the Mandap Doors to unlock your Wedding Coupon ॥", 450, 610);
+    ctx.fillText(L.isVidaai ? "॥ বিদায় · Bring Sayani Di home to Bhaiya's family ॥" : "॥ শুভ বিবাহ · Walk together to the Mandap Doors to unlock your Wedding Coupon ॥", 450, 610);
   }
 
-  if (L.isVidaai) drawVidaaiScene(t);
+  // Level 3 only shows its platforms/obstacles during Bhaiya's walk to Di's home
+  const showEnv = !(L.isVidaai && state.vStage !== "reach");
+  if (L.isVidaai) drawVidaaiBack(t);
 
   // Doors
-  drawDoor(L.fireDoor[0], L.fireDoor[1], "#ff7a3d", L.isVidaai ? "🏡" : "🔥");
-  if (!L.isVidaai) drawDoor(L.waterDoor[0], L.waterDoor[1], "#38bdf8", "💧");
+  if (!L.isVidaai) {
+    drawDoor(L.fireDoor[0], L.fireDoor[1], "#ff7a3d", "🔥");
+    drawDoor(L.waterDoor[0], L.waterDoor[1], "#38bdf8", "💧");
+  }
 
   // Walls (carved stone & gold trim)
-  for (const [wx, wy, ww, wh] of L.walls) {
+  for (const [wx, wy, ww, wh] of (showEnv ? L.walls : L.walls.slice(0, 4))) {
     const wg = ctx.createLinearGradient(wx, wy, wx, wy + wh);
     wg.addColorStop(0, "#5c1422");
     wg.addColorStop(1, "#360a13");
@@ -2251,7 +2592,7 @@ function render(t) {
   }
 
   // Gates & Bridges
-  for (const g of state.gates) {
+  for (const g of (showEnv ? state.gates : [])) {
     ctx.save();
     if (g.isBridge) {
       // Faint dotted outline shows where the bridge will appear
@@ -2288,7 +2629,7 @@ function render(t) {
   }
 
   // Switches
-  for (const lv of state.levers) {
+  for (const lv of (showEnv ? state.levers : [])) {
     ctx.save();
     ctx.fillStyle = "#5b2a0c";
     ctx.fillRect(lv.x - 11, lv.y + 17, 22, 7);
@@ -2305,7 +2646,7 @@ function render(t) {
   }
 
   // Pools (animated liquid surface)
-  for (const pool of L.pools) {
+  for (const pool of (showEnv ? L.pools : [])) {
     ctx.save();
     const col = pool.type === "fire" ? "#ff5722" : pool.type === "water" ? "#0ea5e9" : "#4c1d95";
     const hi = pool.type === "fire" ? "#fde047" : pool.type === "water" ? "#bae6fd" : "#a78bfa";
@@ -2333,15 +2674,16 @@ function render(t) {
     drawPokeball(pb.x, pb.y + bob, 9);
   }
 
-  // Gems (and makeup items on Level 3)
-  for (const gm of state.gems) {
+  // Gems (and roses on Level 3)
+  for (const gm of (showEnv ? state.gems : [])) {
     if (gm.taken) continue;
     const bob = Math.sin(t * 0.005 + gm.x) * 3;
     ctx.save();
     ctx.translate(gm.x, gm.y + bob);
-    if (gm.makeup) {
-      ctx.font = "18px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(gm.makeup, 0, 0);
+    if (gm.emoji) {
+      ctx.shadowColor = "#ff4d6d"; ctx.shadowBlur = 10;
+      ctx.font = "19px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(gm.emoji, 0, 0);
     } else {
       ctx.fillStyle = gm.type === "fire" ? "#ff8c5a" : "#7dd3fc";
       ctx.beginPath();
@@ -2353,8 +2695,10 @@ function render(t) {
   }
 
   // Players
+  if (L.isVidaai) drawVidaaiFront(t);
   drawPlayer(state.fire, "Ankit Bhaiya", t);
   drawPlayer(state.water, "Sayani Di", t);
+  if (L.isVidaai) drawVidaaiOverlay(t);
 
   if (state.cutscene) drawCutsceneOverlay(t);
 
@@ -2372,7 +2716,7 @@ function render(t) {
   ctx.font = "14px Georgia, serif";
   ctx.textAlign = "right";
   ctx.fillText(L.name, 870, 42);
-  if (L.hint) {
+  if (L.hint && showEnv) {
     ctx.fillStyle = "rgba(251,243,228,.55)";
     ctx.font = "italic 12px Georgia, serif";
     ctx.fillText(L.hint, 870, 60);
