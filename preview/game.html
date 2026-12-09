@@ -232,7 +232,7 @@
           Safe in <b>Water pools</b>. Collect 💧 Water Gems. Avoid Fire &amp; Dark Swamp!
         </div>
         <div class="rule-box rule-full">
-          <b>🤝 Teamwork Rule:</b> Stand on golden plates (works while you stand) &amp; touch switches (stay on forever) to open gates or build bridges for your partner. Hold jump to keep hopping.
+          <b>🤝 Teamwork Rule:</b> Stand on golden plates (works while you stand) &amp; touch switches (stay on forever) to open gates or build bridges for your partner. One tap = one jump.
           Both Ankit Bhaiya &amp; Sayani Di must reach their matching <b>Mandap Doors</b> together to clear each level!
           (Press <kbd>R</kbd> anytime to restart a level.)
         </div>
@@ -338,8 +338,8 @@ const LEVELS = [
     bengali: "সঙ্গীত · Sangeet Night",
     isSangeet: true,
     clearText: "Sangeet Night cleared! Time for the Kala Chasma group dance!",
-    fireSpawn: [40, GROUND - 42],
-    waterSpawn: [90, GROUND - 42],
+    fireSpawn: [40, GROUND - 50],
+    waterSpawn: [120, GROUND - 50],
     walls: [
       ...BORDER,
       P(560, 435, 140),   // step 1
@@ -372,8 +372,8 @@ const LEVELS = [
     name: "Level 2 · Saat Paak",
     bengali: "সাত পাক · Walking in Sync",
     clearText: "Two levels cleared! One final trial remains to redeem the wedding coupon.",
-    fireSpawn: [40, GROUND - 42],
-    waterSpawn: [832, GROUND - 42],
+    fireSpawn: [40, GROUND - 50],
+    waterSpawn: [832, GROUND - 50],
     walls: [
       ...BORDER,
       P(400, 435, 100),   // centre step
@@ -415,8 +415,8 @@ const LEVELS = [
     name: "Level 3 · Ashirbad",
     bengali: "আশীর্বাদ · The Final Mandap",
     clearText: "All 3 levels complete! Your wedding voucher is unlocked!",
-    fireSpawn: [40, GROUND - 42],
-    waterSpawn: [832, GROUND - 42],
+    fireSpawn: [40, GROUND - 50],
+    waterSpawn: [832, GROUND - 50],
     walls: [
       ...BORDER,
       // Left tower (Ankit Bhaiya)
@@ -474,6 +474,10 @@ for (const L of LEVELS) {
    ========================================================= */
 const cv = document.getElementById("game");
 const ctx = cv.getContext("2d");
+// Render at the screen's real pixel density so characters look crisp (not blurry)
+const DPR = Math.min(2, (typeof devicePixelRatio === "number" && devicePixelRatio) || 1);
+cv.width = 900 * DPR;
+cv.height = 675 * DPR;
 const keys = {};
 let levelIdx = 0;
 let paused = true;
@@ -530,7 +534,7 @@ function stopKalaChasmaBeat() {
 }
 
 function makePlayer(x, y, type) {
-  return { x, y, w: 28, h: 42, vx: 0, vy: 0, onGround: false, type, dead: false, coyote: 0, jumpBuffer: 0 };
+  return { x, y, w: 26, h: 50, vx: 0, vy: 0, onGround: true, type, dead: false, coyote: 0, jumpBuffer: 0, jumpWasDown: false, facing: type === "water" ? -1 : 1, phase: 0 };
 }
 
 function loadLevel(idx) {
@@ -669,9 +673,11 @@ function stepPlayer(p, left, right, jump, solids) {
     if (Math.abs(p.vx) < 0.05) p.vx = 0;
   }
 
-  // Jump: holding the jump key keeps jumping every time you land
+  // Jump: exactly ONE jump per press (release & press again for the next jump)
+  const pressed = jump && !p.jumpWasDown;
+  p.jumpWasDown = !!jump;
   p.coyote = p.onGround ? PHYS.COYOTE : Math.max(0, p.coyote - 1);
-  p.jumpBuffer = jump ? PHYS.BUFFER : Math.max(0, p.jumpBuffer - 1);
+  p.jumpBuffer = pressed ? PHYS.BUFFER : Math.max(0, p.jumpBuffer - 1);
   if (p.jumpBuffer > 0 && p.coyote > 0 && p.vy >= 0) {
     p.vy = PHYS.JUMP;
     p.onGround = false;
@@ -679,6 +685,9 @@ function stepPlayer(p, left, right, jump, solids) {
     p.jumpBuffer = 0;
   }
   p.vy = Math.min(PHYS.MAX_FALL, p.vy + PHYS.GRAV);
+  // animation bookkeeping
+  if (p.vx > 0.15) p.facing = 1; else if (p.vx < -0.15) p.facing = -1;
+  p.phase += Math.abs(p.vx) * 0.13;
 
   // Horizontal
   p.x += p.vx;
@@ -793,150 +802,435 @@ function drawDoor(x, y, color, label) {
 
 function drawKalaChasma(cx, cy, w) {
   ctx.save();
-  ctx.fillStyle = "#111";
+  ctx.fillStyle = "#0b0b0f";
   ctx.strokeStyle = "#d9a441";
-  ctx.lineWidth = 1;
-  const gw = w * 0.42, gh = 5;
-  ctx.fillRect(cx - gw - 1, cy - 2, gw, gh);
-  ctx.fillRect(cx + 1, cy - 2, gw, gh);
-  ctx.fillRect(cx - 2, cy - 1, 4, 2);
-  ctx.strokeRect(cx - gw - 1, cy - 2, gw, gh);
-  ctx.strokeRect(cx + 1, cy - 2, gw, gh);
+  ctx.lineWidth = 0.8;
+  const gw = w * 0.42, gh = Math.max(3, w * 0.22);
+  ctx.beginPath(); ctx.ellipse(cx - gw / 2 - 0.5, cy, gw / 2, gh / 2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(cx + gw / 2 + 0.5, cy, gw / 2, gh / 2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.35)";
+  ctx.fillRect(cx - gw + 1, cy - gh / 4, gw * 0.3, 1);
+  ctx.fillRect(cx + 2, cy - gh / 4, gw * 0.3, 1);
   ctx.restore();
+}
+
+/* ---------------------------------------------------------
+   Realistic character renderer (skeleton + rotoscope-style poses)
+   --------------------------------------------------------- */
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  if (f < 0) { r *= 1 + f; g *= 1 + f; b *= 1 + f; }
+  else { r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f; }
+  return `rgb(${r | 0},${g | 0},${b | 0})`;
+}
+function limb(x1, y1, x2, y2, w, col) {
+  ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  ctx.strokeStyle = "rgba(15,4,6,.55)"; ctx.lineWidth = w + 1.4; ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
+}
+function worldPt(lx, ly) {
+  const m = ctx.getTransform();
+  return { x: (m.a * lx + m.c * ly + m.e) / DPR, y: (m.b * lx + m.d * ly + m.f) / DPR };
+}
+
+function poseFor(kind, phase = 0, t = 0, amt = 1) {
+  const b = Math.sin(t * 0.012);
+  switch (kind) {
+    case "run": {
+      const s = Math.sin(phase), c = Math.cos(phase);
+      return {
+        hipF: s * 0.62 * amt, kneeF: 0.15 + Math.max(0, c) * 1.15 * amt,
+        hipB: -s * 0.62 * amt, kneeB: 0.15 + Math.max(0, -c) * 1.15 * amt,
+        shF: -s * 0.55 * amt, elF: 0.55 + Math.max(0, -s) * 0.45,
+        shB: s * 0.55 * amt, elB: 0.55 + Math.max(0, s) * 0.45,
+        lean: 0.12 * amt, bob: -Math.abs(c) * 1.6 * amt,
+      };
+    }
+    case "jump": return { hipF: 0.95, kneeF: 1.6, hipB: 0.15, kneeB: 1.0, shF: 2.2, elF: 0.5, shB: 1.6, elB: 0.7, lean: 0.06 };
+    case "fall": return { hipF: 0.4, kneeF: 0.7, hipB: -0.12, kneeB: 0.9, shF: 2.0, elF: -0.35, shB: 1.75, elB: -0.25, lean: -0.04 };
+    case "dance": return {
+      hipF: 0.25 + b * 0.2, kneeF: 0.45 + b * 0.35, hipB: -0.25 + b * 0.2, kneeB: 0.45 - b * 0.35,
+      shF: 1.55 + b * 0.45, elF: 0.15, shB: 2.95, elB: 0.1, lean: b * 0.08, bob: -Math.abs(b) * 3,
+    };
+    default: { // idle with breathing
+      const br = Math.sin(t * 0.003);
+      return { hipF: 0.07, kneeF: 0.08, hipB: -0.07, kneeB: 0.1, shF: 0.12 + br * 0.03, elF: 0.28, shB: -0.1, elB: 0.32, lean: 0, bob: br * 0.4 };
+    }
+  }
+}
+
+/* o: { x, y(foot baseline), h, facing, pose, skin, top, bottom, shoes, sleeve, coat, saree, bulk, grounded, hipAt, rotate,
+        head(hx,hy,r), front(hand), back(hand) } -> returns world points */
+function drawHuman(o) {
+  const h = o.h, pose = o.pose, bulk = o.bulk || 1;
+  const skin = o.skin || "#d9a07a";
+  const thigh = h * 0.25, shin = h * 0.235, uArm = h * 0.165, fArm = h * 0.155;
+  const legW = h * 0.078 * bulk, armW = h * 0.062 * Math.sqrt(bulk);
+  const torsoLen = h * 0.3, lean = pose.lean || 0;
+  const legPts = (a, k) => {
+    const kx = Math.sin(a) * thigh, ky = Math.cos(a) * thigh, sa = a - k;
+    return { kx, ky, fx: kx + Math.sin(sa) * shin, fy: ky + Math.cos(sa) * shin };
+  };
+  const LF = legPts(pose.hipF, pose.kneeF), LB = legPts(pose.hipB, pose.kneeB);
+  let hipY;
+  if (o.hipAt !== undefined) hipY = o.hipAt;
+  else if (o.grounded === false) hipY = o.y - h * 0.49;
+  else hipY = o.y - Math.max(LF.fy, LB.fy) + (pose.bob || 0);
+
+  ctx.save();
+  ctx.translate(o.x, hipY);
+  if (o.rotate) ctx.rotate(o.rotate);
+  ctx.scale(o.facing || 1, 1);
+
+  const shX = Math.sin(lean) * torsoLen, shY = -Math.cos(lean) * torsoLen;
+  const armPts = (a, e) => {
+    const ex = shX + Math.sin(a) * uArm, ey = shY + 2 + Math.cos(a) * uArm, fa = a + e;
+    return { ex, ey, hx: ex + Math.sin(fa) * fArm, hy: ey + Math.cos(fa) * fArm };
+  };
+  const AF = armPts(pose.shF, pose.elF), AB = armPts(pose.shB, pose.elB);
+  const sleeve = o.sleeve || o.top;
+  const shoeLen = h * 0.075;
+  const foot = (fx, fy, col) => {
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.ellipse(fx + shoeLen * 0.35, fy - 1.2, shoeLen * 0.65, h * 0.028, 0, 0, Math.PI * 2); ctx.fill();
+  };
+  const hand = (x, y, dark) => {
+    ctx.fillStyle = dark ? shade(skin, -0.2) : skin;
+    ctx.beginPath(); ctx.arc(x, y, armW * 0.62, 0, Math.PI * 2); ctx.fill();
+  };
+
+  // --- back arm
+  limb(shX, shY + 2, AB.ex, AB.ey, armW, shade(sleeve, -0.32));
+  limb(AB.ex, AB.ey, AB.hx, AB.hy, armW * 0.88, o.shortSleeve ? shade(skin, -0.2) : shade(sleeve, -0.32));
+  hand(AB.hx, AB.hy, true);
+  if (o.back) o.back(AB);
+
+  // --- legs
+  const legBack = shade(o.bottom, -0.3), legFront = o.bottom;
+  limb(0, 0, LB.kx, LB.ky, legW, legBack); limb(LB.kx, LB.ky, LB.fx, LB.fy, legW * 0.82, legBack);
+  foot(LB.fx, LB.fy, shade(o.shoes || "#3b1d12", -0.25));
+  limb(0, 0, LF.kx, LF.ky, legW, legFront); limb(LF.kx, LF.ky, LF.fx, LF.fy, legW * 0.82, legFront);
+  foot(LF.fx, LF.fy, o.shoes || "#3b1d12");
+
+  // --- torso
+  const sw = h * 0.105 * bulk, hw = h * 0.085 * bulk;
+  const tg = ctx.createLinearGradient(-sw, shY, sw, 0);
+  tg.addColorStop(0, shade(o.top, -0.25)); tg.addColorStop(0.55, o.top); tg.addColorStop(1, shade(o.top, 0.18));
+  ctx.fillStyle = tg;
+  ctx.strokeStyle = "rgba(15,4,6,.5)"; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(shX - sw, shY + 1);
+  ctx.quadraticCurveTo(shX, shY - 2, shX + sw, shY + 1);              // shoulders
+  ctx.quadraticCurveTo(shX + sw * (bulk > 1.2 ? 1.9 : 1.15), shY * 0.45, hw, 0); // chest / belly (front)
+  ctx.lineTo(-hw, 0);
+  ctx.quadraticCurveTo(-sw * 1.05, shY * 0.5, shX - sw, shY + 1);       // back
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  const kneeY = Math.max(LF.ky, LB.ky);
+  if (o.coat) { // sherwani / long coat down to the knees
+    const l = Math.min(LF.kx, LB.kx) - legW * 0.8, r = Math.max(LF.kx, LB.kx) + legW * 0.8;
+    const cg = ctx.createLinearGradient(l, 0, r, 0);
+    cg.addColorStop(0, shade(o.top, -0.22)); cg.addColorStop(1, shade(o.top, 0.1));
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.moveTo(-hw * 1.05, -1); ctx.lineTo(hw * 1.15, -1); ctx.lineTo(r, kneeY + 2); ctx.lineTo(l, kneeY + 2); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    if (o.trim) { ctx.strokeStyle = o.trim; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(l, kneeY + 1); ctx.lineTo(r, kneeY + 1); ctx.stroke(); }
+  }
+  if (o.saree) { // flowing saree skirt to the ankles with pleats & gold border
+    const fy = Math.max(LF.fy, LB.fy) - 2;
+    const l = Math.min(LF.fx, LB.fx, -hw) - 5, r = Math.max(LF.fx, LB.fx, hw) + 6;
+    const sg = ctx.createLinearGradient(l, 0, r, 0);
+    sg.addColorStop(0, shade(o.top, -0.3)); sg.addColorStop(0.6, o.top); sg.addColorStop(1, shade(o.top, 0.12));
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.moveTo(-hw * 1.1, -2); ctx.lineTo(hw * 1.2, -2);
+    ctx.quadraticCurveTo(r + 2, fy * 0.6, r, fy); ctx.lineTo(l, fy);
+    ctx.quadraticCurveTo(l - 1, fy * 0.5, -hw * 1.1, -2);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(0,0,0,.18)"; ctx.lineWidth = 0.8;
+    for (let k = 1; k < 4; k++) { const px = -hw + k * (hw * 0.6); ctx.beginPath(); ctx.moveTo(px, 2); ctx.lineTo(px + (k - 2) * 2, fy - 3); ctx.stroke(); }
+    ctx.fillStyle = o.trim || "#e8b54a"; ctx.fillRect(l, fy - 3.5, r - l, 3); // zari border
+  }
+  if (o.stole) { // gold stole across the chest
+    ctx.strokeStyle = o.stole; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(shX - sw * 0.7, shY + 1); ctx.quadraticCurveTo(shX + sw * 0.4, shY * 0.4, hw * 0.9, -2); ctx.stroke();
+  }
+  if (o.buttons) {
+    ctx.fillStyle = o.buttons;
+    for (let k = 1; k <= 3; k++) { ctx.beginPath(); ctx.arc(shX * (1 - k / 4) + sw * 0.55, shY * (1 - k / 4) + 3, 0.9, 0, Math.PI * 2); ctx.fill(); }
+  }
+  if (o.pallu) o.pallu(shX, shY, sw);
+
+  // --- neck & head
+  const headR = o.headR || h * 0.105;
+  ctx.fillStyle = shade(skin, -0.12);
+  ctx.fillRect(shX - h * 0.022, shY - h * 0.055, h * 0.044, h * 0.065);
+  const hx = shX + h * 0.012, hy = shY - h * 0.05 - headR * 0.92;
+  if (o.head) o.head(hx, hy, headR);
+  const headW = worldPt(hx, hy);
+
+  // --- front arm (drawn last so it overlaps the body)
+  limb(shX, shY + 2, AF.ex, AF.ey, armW, sleeve);
+  limb(AF.ex, AF.ey, AF.hx, AF.hy, armW * 0.88, o.shortSleeve ? skin : sleeve);
+  hand(AF.hx, AF.hy, false);
+  if (o.front) o.front(AF);
+  const out = { head: headW, handF: worldPt(AF.hx, AF.hy), handB: worldPt(AB.hx, AB.hy), headR };
+  ctx.restore();
+  return out;
+}
+
+/* Generic NPC head (3/4 profile facing +x in local space) */
+function npcHead(hx, hy, r, s) {
+  const skin = s.skin || "#d9a07a";
+  const hair = s.hair || "#15100e";
+  // long hair behind the head
+  if (s.style === "long" || s.style === "ponytail") {
+    ctx.fillStyle = shade(hair, -0.15);
+    ctx.beginPath();
+    if (s.style === "long") {
+      ctx.moveTo(hx - r * 0.2, hy - r);
+      ctx.quadraticCurveTo(hx - r * 1.6, hy, hx - r * 1.1, hy + r * 2.4);
+      ctx.quadraticCurveTo(hx - r * 0.3, hy + r * 2.0, hx + r * 0.1, hy + r * 0.6);
+    } else {
+      ctx.moveTo(hx - r * 0.7, hy - r * 0.4);
+      ctx.quadraticCurveTo(hx - r * 2.0, hy + r * 0.2, hx - r * 1.5, hy + r * 1.8);
+      ctx.quadraticCurveTo(hx - r * 1.1, hy + r * 0.7, hx - r * 0.6, hy + r * 0.3);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  // face
+  const fg = ctx.createRadialGradient(hx + r * 0.3, hy - r * 0.3, r * 0.2, hx, hy, r * 1.1);
+  fg.addColorStop(0, shade(skin, 0.15)); fg.addColorStop(1, shade(skin, -0.22));
+  ctx.fillStyle = fg;
+  ctx.beginPath(); ctx.ellipse(hx, hy, r * 0.88, r, 0, 0, Math.PI * 2); ctx.fill();
+  // jaw / chin hint
+  ctx.beginPath(); ctx.ellipse(hx + r * 0.25, hy + r * 0.55, r * 0.55, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+  // cheeks puffed (Divya)
+  if (s.cheeks) {
+    ctx.fillStyle = shade(skin, 0.05);
+    ctx.beginPath(); ctx.arc(hx + r * 0.45, hy + r * 0.35, r * 0.5 * s.cheeks, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(220,90,90,.25)";
+    ctx.beginPath(); ctx.arc(hx + r * 0.5, hy + r * 0.3, r * 0.28 * s.cheeks, 0, Math.PI * 2); ctx.fill();
+  }
+  // ear
+  ctx.fillStyle = shade(skin, -0.18);
+  ctx.beginPath(); ctx.ellipse(hx - r * 0.25, hy + r * 0.05, r * 0.16, r * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+  // hair on top
+  ctx.fillStyle = hair;
+  ctx.beginPath();
+  if (s.style === "long" || s.style === "ponytail") {
+    ctx.moveTo(hx + r * 0.85, hy - r * 0.15);
+    ctx.quadraticCurveTo(hx + r * 0.7, hy - r * 1.2, hx - r * 0.2, hy - r * 1.08);
+    ctx.quadraticCurveTo(hx - r * 1.05, hy - r * 0.8, hx - r * 0.95, hy + r * 0.35);
+    ctx.quadraticCurveTo(hx - r * 0.45, hy - r * 0.2, hx - r * 0.05, hy - r * 0.55);
+    ctx.quadraticCurveTo(hx + r * 0.4, hy - r * 0.55, hx + r * 0.85, hy - r * 0.15);
+  } else {
+    ctx.moveTo(hx + r * 0.8, hy - r * 0.35);
+    ctx.quadraticCurveTo(hx + r * 0.6, hy - r * 1.25, hx - r * 0.3, hy - r * 1.05);
+    ctx.quadraticCurveTo(hx - r * 1.0, hy - r * 0.8, hx - r * 0.85, hy + r * 0.1);
+    ctx.lineTo(hx - r * 0.45, hy - r * 0.1);
+    ctx.quadraticCurveTo(hx + r * 0.1, hy - r * 0.6, hx + r * 0.8, hy - r * 0.35);
+  }
+  ctx.closePath(); ctx.fill();
+  // highlight on hair
+  ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(hx, hy - r * 0.2, r * 0.75, -2.4, -1.2); ctx.stroke();
+
+  if (s.sunglasses) { drawKalaChasma(hx + r * 0.35, hy - r * 0.12, r * 1.7); }
+  else {
+    // eyes (3/4 view: near eye + far eye)
+    const ey = hy - r * 0.12;
+    for (const [ex, sc] of [[hx + r * 0.62, 0.75], [hx + r * 0.12, 1]]) {
+      if (s.eyesClosed) {
+        ctx.strokeStyle = "#2a1410"; ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.arc(ex, ey, r * 0.13 * sc, 0.2, Math.PI - 0.2); ctx.stroke();
+      } else {
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(ex, ey, r * 0.15 * sc, r * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#2a1410"; ctx.beginPath(); ctx.arc(ex + r * 0.03, ey, r * 0.075, 0, Math.PI * 2); ctx.fill();
+      }
+      if (s.female) { ctx.strokeStyle = "#111"; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(ex - r * 0.15 * sc, ey - r * 0.06); ctx.lineTo(ex + r * 0.18 * sc, ey - r * 0.12); ctx.stroke(); }
+      ctx.strokeStyle = shade(hair, 0.1); ctx.lineWidth = s.female ? 0.8 : 1.2;
+      ctx.beginPath(); ctx.moveTo(ex - r * 0.16 * sc, ey - r * 0.25); ctx.lineTo(ex + r * 0.16 * sc, ey - r * 0.28); ctx.stroke();
+    }
+  }
+  // nose
+  ctx.strokeStyle = shade(skin, -0.35); ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.moveTo(hx + r * 0.78, hy - r * 0.05); ctx.lineTo(hx + r * 0.92, hy + r * 0.22); ctx.lineTo(hx + r * 0.74, hy + r * 0.26); ctx.stroke();
+  // mouth
+  if (s.mouthOpen) {
+    ctx.fillStyle = "#5a1414"; ctx.beginPath(); ctx.ellipse(hx + r * 0.6, hy + r * 0.52, r * 0.14, r * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.strokeStyle = s.female ? "#b4233a" : "#7a3a2a"; ctx.lineWidth = s.female ? 1.6 : 1;
+    ctx.beginPath(); ctx.moveTo(hx + r * 0.42, hy + r * 0.5); ctx.quadraticCurveTo(hx + r * 0.58, hy + r * (s.sad ? 0.42 : 0.6), hx + r * 0.75, hy + r * 0.48); ctx.stroke();
+  }
+  if (s.bindi) { ctx.fillStyle = "#c81e1e"; ctx.beginPath(); ctx.arc(hx + r * 0.42, hy - r * 0.45, r * 0.08, 0, Math.PI * 2); ctx.fill(); }
+  if (s.extra) s.extra(hx, hy, r);
 }
 
 function drawAura(cx, bottomY, isFire, t) {
   ctx.save();
-  const baseCol = isFire ? "rgba(255,60,20," : "rgba(56,189,248,";
-  const coreCol = isFire ? "rgba(255,210,70," : "rgba(186,230,253,";
-  // 3 flickering Goku-style ki flame layers
-  for (let layer = 0; layer < 3; layer++) {
-    const scale = 1 + layer * 0.22;
-    const alpha = 0.28 - layer * 0.07;
-    ctx.fillStyle = (layer === 0 ? coreCol : baseCol) + alpha + ")";
+  ctx.globalCompositeOperation = "lighter";
+  const rgb = isFire ? "255,90,30" : "60,170,255";
+  const core = isFire ? "255,210,90" : "190,235,255";
+  // soft body glow
+  const pulse = 1 + Math.sin(t * 0.008) * 0.06;
+  const g = ctx.createRadialGradient(cx, bottomY - 28, 4, cx, bottomY - 28, 40 * pulse);
+  g.addColorStop(0, `rgba(${core},.30)`); g.addColorStop(0.5, `rgba(${rgb},.16)`); g.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(cx, bottomY - 28, 30 * pulse, 44 * pulse, 0, 0, Math.PI * 2); ctx.fill();
+  // flickering ki flame tongues
+  for (let i = 0; i < 7; i++) {
+    const off = (i - 3) * 5.5;
+    const hgt = 34 + Math.abs(Math.sin(t * 0.011 + i * 1.9)) * 34 - Math.abs(i - 3) * 5;
+    const sway = Math.sin(t * 0.009 + i) * 4;
+    const fg = ctx.createLinearGradient(0, bottomY, 0, bottomY - hgt);
+    fg.addColorStop(0, `rgba(${core},.40)`); fg.addColorStop(0.4, `rgba(${rgb},.22)`); fg.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = fg;
     ctx.beginPath();
-    ctx.moveTo(cx - 22 * scale, bottomY);
-    for (let i = -3; i <= 3; i++) {
-      const wave = Math.sin(t * 0.015 + i * 1.7 + layer) * 5;
-      const tipY = bottomY - (48 - Math.abs(i) * 6) * scale + wave;
-      ctx.lineTo(cx + i * 7 * scale, tipY);
-    }
-    ctx.lineTo(cx + 22 * scale, bottomY);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(cx + off - 6, bottomY);
+    ctx.quadraticCurveTo(cx + off - 8 + sway * 0.5, bottomY - hgt * 0.55, cx + off + sway, bottomY - hgt);
+    ctx.quadraticCurveTo(cx + off + 8 + sway * 0.5, bottomY - hgt * 0.55, cx + off + 6, bottomY);
+    ctx.closePath(); ctx.fill();
   }
-  // Rising ki sparks
-  for (let s = 0; s < 4; s++) {
-    const prog = ((t * 0.002 + s * 0.27) % 1);
-    const sx = cx + Math.sin(s * 3.1 + t * 0.008) * 18;
-    const sy = bottomY - prog * 54;
-    ctx.fillStyle = (isFire ? "#fde047" : "#e0f2fe");
-    ctx.globalAlpha = 1 - prog;
-    ctx.fillRect(sx, sy, 2.5, 5);
+  // rising sparks
+  for (let s = 0; s < 6; s++) {
+    const prog = ((t * 0.0016 + s * 0.17) % 1);
+    const sx = cx + Math.sin(s * 3.1 + t * 0.006) * 15;
+    const sy = bottomY - 6 - prog * 66;
+    ctx.fillStyle = `rgba(${core},${(1 - prog) * 0.9})`;
+    ctx.beginPath(); ctx.arc(sx, sy, 1.3, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
+}
+
+function photoHead(img, ringCol) {
+  return (hx, hy, r) => {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.clip();
+    if (img.complete && img.naturalWidth > 0) ctx.drawImage(img, hx - r * 1.08, hy - r * 1.05, r * 2.16, r * 2.16);
+    else { ctx.fillStyle = "#d9a07a"; ctx.fillRect(hx - r, hy - r, r * 2, r * 2); }
+    // soft shading so the photo sits in the scene
+    const sg = ctx.createRadialGradient(hx + r * 0.3, hy - r * 0.3, r * 0.2, hx, hy, r * 1.05);
+    sg.addColorStop(0, "rgba(255,255,255,0)"); sg.addColorStop(1, "rgba(0,0,0,.35)");
+    ctx.fillStyle = sg; ctx.fillRect(hx - r, hy - r, r * 2, r * 2);
+    ctx.restore();
+    ctx.strokeStyle = ringCol; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.stroke();
+  };
 }
 
 function drawPlayer(p, label, t) {
   if (p.dead) return;
-  ctx.save();
-  const danceBounce = danceMode ? Math.abs(Math.sin(t * 0.012)) * -10 : 0;
-  const danceTilt = danceMode ? Math.sin(t * 0.012) * 0.07 : 0;
-  const px = p.x, py = p.y + danceBounce;
-  const cx = px + p.w / 2, headY = py + 12, r = 13;
   const isFire = p.type === "fire";
-  const walkSwing = Math.abs(p.vx) > 0.3 ? Math.sin(t * 0.025) * 4 : (danceMode ? Math.sin(t * 0.015) * 4 : 0);
+  const cx = p.x + p.w / 2, footY = p.y + p.h;
+  drawAura(cx, footY + 2, isFire, t);
 
-  // Goku-style Ki Aura behind the character
-  drawAura(cx, py + p.h + 2, isFire, t);
+  // ground shadow
+  ctx.save(); ctx.fillStyle = "rgba(0,0,0,.4)";
+  ctx.beginPath(); ctx.ellipse(cx, footY + 1, 12, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 
-  ctx.translate(cx, py + p.h);
-  ctx.rotate(danceTilt);
-  ctx.translate(-cx, -(py + p.h));
+  let pose, grounded = true;
+  if (danceMode) pose = poseFor("dance", 0, t + (isFire ? 0 : 260));
+  else if (!p.onGround) { pose = poseFor(p.vy < 0 ? "jump" : "fall"); grounded = false; }
+  else if (Math.abs(p.vx) > 0.25) pose = poseFor("run", p.phase, t, Math.min(1, Math.abs(p.vx) / PHYS.MAX_SPEED));
+  else pose = poseFor("idle", 0, t);
 
-  const c1 = isFire ? "#ff5722" : "#38bdf8";
-  const outfit = isFire ? "#fbf3e4" : "#9f1239"; // Ivory sherwani for Ankit, crimson saree/lehenga for Sayani
-  const trim = "#d9a441";
+  const H = 54;
+  const face = photoHead(isFire ? ankitFace : sayaniFace, isFire ? "#ff8a4c" : "#7dd3fc");
+  const common = { x: cx, y: footY, h: H, facing: p.facing || 1, pose, grounded, skin: "#d29a74", headR: 8.2 };
+  if (!grounded) common.hipAt = footY - H * 0.5;
 
-  // Legs (walking animation)
-  ctx.fillStyle = isFire ? "#7f1d1d" : "#881337";
-  ctx.fillRect(cx - 6, py + 33 + walkSwing * 0.4, 4.5, 9);
-  ctx.fillRect(cx + 1.5, py + 33 - walkSwing * 0.4, 4.5, 9);
-
-  // Human torso (Sherwani for Bhaiya, Lehenga/Saree for Di)
-  ctx.fillStyle = outfit;
-  ctx.beginPath();
   if (isFire) {
-    ctx.roundRect ? ctx.roundRect(cx - 9, py + 21, 18, 15, 4) : ctx.rect(cx - 9, py + 21, 18, 15);
+    drawHuman({
+      ...common,
+      top: "#f4ead2", sleeve: "#efe3c6", bottom: "#eadcbd", shoes: "#8a2b12",
+      coat: true, trim: "#d4a040", stole: "#c8382e", buttons: "#d4a040",
+      head: (hx, hy, r) => {
+        face(hx, hy, r);
+        // Bengali groom's topor (ornate white crown)
+        ctx.save();
+        ctx.translate(hx - r * 0.05, hy - r * 0.78); ctx.rotate(-0.1);
+        const tg = ctx.createLinearGradient(-r, 0, r, 0);
+        tg.addColorStop(0, "#e2d5b8"); tg.addColorStop(0.5, "#fffaf0"); tg.addColorStop(1, "#d3c19c");
+        ctx.fillStyle = tg;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.85, 0);
+        ctx.quadraticCurveTo(-r * 0.7, -r * 0.8, -r * 0.18, -r * 1.25);
+        ctx.lineTo(0, -r * 1.55);
+        ctx.lineTo(r * 0.18, -r * 1.25);
+        ctx.quadraticCurveTo(r * 0.7, -r * 0.8, r * 0.85, 0);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#c9973a"; ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.moveTo(-r * 0.8, -r * 0.15); ctx.lineTo(r * 0.8, -r * 0.15); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, -r * 0.6, r * 0.32, 0, Math.PI * 2); ctx.stroke(); // filigree medallion
+        ctx.fillStyle = "#c8382e"; ctx.beginPath(); ctx.arc(0, -r * 0.6, r * 0.12, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        if (danceMode) drawKalaChasma(hx, hy - r * 0.12, r * 1.9);
+      },
+    });
   } else {
-    ctx.moveTo(cx - 7, py + 21); ctx.lineTo(cx + 7, py + 21);
-    ctx.lineTo(cx + 11, py + 36); ctx.lineTo(cx - 11, py + 36);
-    ctx.closePath();
+    const flutter = Math.sin(t * 0.01) * 2 - (p.vx || 0) * 2.5;
+    drawHuman({
+      ...common,
+      top: "#b3122e", sleeve: "#a10f28", bottom: "#8f0d22", shoes: "#d4a040",
+      saree: true, trim: "#e8b54a",
+      pallu: (shX, shY, sw) => { // saree pallu over the shoulder, trailing behind
+        ctx.fillStyle = "#c8183a";
+        ctx.beginPath();
+        ctx.moveTo(shX + sw * 0.6, shY + 1);
+        ctx.quadraticCurveTo(shX - sw * 0.2, shY * 0.4, -sw * 0.9, -2);
+        ctx.quadraticCurveTo(-sw * 2.2 + flutter, shY * 0.2, -sw * 2.4 + flutter, shY * 0.75);
+        ctx.quadraticCurveTo(-sw * 1.4, shY * 0.95, shX - sw * 0.6, shY + 1);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#e8b54a"; ctx.lineWidth = 1.2; ctx.stroke();
+      },
+      head: (hx, hy, r) => {
+        // red veil (ghomta) behind the head
+        ctx.fillStyle = "#c8183a";
+        ctx.beginPath();
+        ctx.moveTo(hx + r * 0.4, hy - r * 1.1);
+        ctx.quadraticCurveTo(hx - r * 1.9 + flutter * 0.5, hy - r * 0.2, hx - r * 1.3 + flutter * 0.4, hy + r * 1.9);
+        ctx.lineTo(hx - r * 0.2, hy + r * 1.1);
+        ctx.closePath(); ctx.fill();
+        face(hx, hy, r);
+        // shola mukut (white & gold bridal crown)
+        ctx.fillStyle = "#fffaf0";
+        ctx.beginPath(); ctx.arc(hx, hy - r * 0.55, r * 0.95, Math.PI * 1.08, Math.PI * 1.92); ctx.lineTo(hx + r * 0.6, hy - r * 0.75); ctx.arc(hx, hy - r * 0.55, r * 0.6, Math.PI * 1.9, Math.PI * 1.1, true); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#d4a040";
+        for (let k = 0; k < 5; k++) { const a = Math.PI * (1.15 + k * 0.17); ctx.beginPath(); ctx.arc(hx + Math.cos(a) * r * 0.8, hy - r * 0.55 + Math.sin(a) * r * 0.8, 1, 0, Math.PI * 2); ctx.fill(); }
+        if (danceMode) drawKalaChasma(hx, hy - r * 0.12, r * 1.9);
+      },
+    });
   }
-  ctx.fill();
-  // Gold wedding stole / border
-  ctx.strokeStyle = trim; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(cx - 4, py + 22); ctx.lineTo(cx + 4, py + 35); ctx.stroke();
 
-  // Arms
-  ctx.strokeStyle = "#eab38f"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(cx - 8, py + 23); ctx.lineTo(cx - 13, py + 30 - walkSwing);
-  ctx.moveTo(cx + 8, py + 23); ctx.lineTo(cx + 13, py + 30 + walkSwing);
-  ctx.stroke();
-
-  // Circular Face Photo
-  const faceImg = isFire ? ankitFace : sayaniFace;
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, headY, r, 0, Math.PI * 2);
-  ctx.clip();
-  if (faceImg.complete && faceImg.naturalWidth > 0) {
-    ctx.drawImage(faceImg, cx - r, headY - r, r * 2, r * 2);
-  } else {
-    ctx.fillStyle = c1;
-    ctx.fillRect(cx - r, headY - r, r * 2, r * 2);
-  }
-  ctx.restore();
-  // Glowing aura ring around face
-  ctx.strokeStyle = c1;
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.arc(cx, headY, r, 0, Math.PI * 2);
-  ctx.stroke();
-
-  if (danceMode) drawKalaChasma(cx, headY - 1, 20);
-
-  // Name tag
   ctx.fillStyle = "rgba(251,243,228,.95)";
-  ctx.font = "bold 11px Georgia, serif";
+  ctx.font = "bold 10px Georgia, serif";
   ctx.textAlign = "center";
-  ctx.fillText(label, cx, py - 7);
+  ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 3;
+  ctx.fillText(label, cx, p.y - 20);
   ctx.restore();
 }
 
 function drawSangeetLounge(t) {
-  // Dedicated Sangeet VIP Lounge at y = 540..675 (outside the 0..540 arena)
   ctx.save();
   const lg = ctx.createLinearGradient(0, 540, 0, 675);
-  lg.addColorStop(0, "#1c040c");
-  lg.addColorStop(1, "#330816");
-  ctx.fillStyle = lg;
-  ctx.fillRect(0, 540, 900, 135);
-
-  // Wooden dance floor strip
-  ctx.fillStyle = "#2b0d0a";
-  ctx.fillRect(0, 658, 900, 17);
-  ctx.strokeStyle = "rgba(217,164,65,.6)";
-  ctx.lineWidth = 2;
+  lg.addColorStop(0, "#1c040c"); lg.addColorStop(1, "#330816");
+  ctx.fillStyle = lg; ctx.fillRect(0, 540, 900, 135);
+  // polished wooden floor with reflections
+  const fl = ctx.createLinearGradient(0, 658, 0, 675);
+  fl.addColorStop(0, "#4a2414"); fl.addColorStop(1, "#24100a");
+  ctx.fillStyle = fl; ctx.fillRect(0, 658, 900, 17);
+  ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 1;
+  for (let x = 0; x < 900; x += 48) { ctx.beginPath(); ctx.moveTo(x, 658); ctx.lineTo(x - 8, 675); ctx.stroke(); }
+  ctx.strokeStyle = "rgba(217,164,65,.6)"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(0, 540); ctx.lineTo(900, 540); ctx.stroke();
-
   for (let x = 25; x < 890; x += 36) {
     const glow = 0.45 + 0.55 * Math.sin(t * 0.005 + x);
     ctx.fillStyle = x % 72 === 25 ? `rgba(255,190,60,${glow})` : `rgba(244,114,182,${glow})`;
     ctx.beginPath(); ctx.arc(x, 548, 3.2, 0, Math.PI * 2); ctx.fill();
   }
-
   if (danceMode) {
     const cols = ["rgba(236,72,153,.16)", "rgba(56,189,248,.16)", "rgba(250,204,21,.16)"];
     for (let i = 0; i < 3; i++) {
@@ -947,254 +1241,272 @@ function drawSangeetLounge(t) {
   }
 
   const floorY = 660;
-  const bounce = (phase) => danceMode ? Math.abs(Math.sin(t * 0.012 + phase)) * -9 : Math.sin(t * 0.004 + phase) * 1.5;
+  const shadowAt = (x, w) => { ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(x, floorY + 1, w, 3, 0, 0, Math.PI * 2); ctx.fill(); };
+  const nameTag = (txt, x, y) => {
+    ctx.save(); ctx.fillStyle = "#fde68a"; ctx.font = "bold 11px Georgia, serif"; ctx.textAlign = "center";
+    ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 3; ctx.fillText(txt, x, y); ctx.restore();
+  };
+  const dancePose = (ph) => poseFor("dance", 0, t + ph);
+  const idle = (ph) => poseFor("idle", 0, t + ph);
+  const SG = danceMode;
 
-  // Helper for realistic shaded human NPCs (NO text descriptions — behavior speaks for itself!)
-  const drawHumanNpc = (x, w, h, shirt, pants, hair, name, phase, opts = {}) => {
-    const by = floorY - h + bounce(phase);
-    const headR = opts.headR || 10.5;
-    const headY = by + headR;
-    const torsoTop = headY + headR + 2;
-    const torsoH = Math.max(14, h * 0.42);
-    const legTop = torsoTop + torsoH;
-    const legH = floorY - legTop;
+  // ---- 1. Divya: bulky, stuffing white rasgullas into his cheeks & throat like a monkey
+  {
+    const chew = Math.sin(t * 0.008);
+    const toMouth = chew > 0.2;
+    shadowAt(78, 18);
+    const pose = SG ? dancePose(0) : { ...idle(0), shB: 1.05, elB: 0.55, shF: toMouth ? 2.15 : 1.0, elF: toMouth ? 2.0 : 0.9 };
+    const r = drawHuman({
+      x: 78, y: floorY, h: 60, facing: 1, pose, bulk: 1.55, skin: "#c98b63",
+      top: "#a3174f", bottom: "#2b2f3a", shoes: "#1a1a1a",
+      head: (hx, hy, hr) => npcHead(hx, hy, hr, {
+        skin: "#c98b63", hair: "#120c0a", style: "short", cheeks: 1.25 + Math.max(0, chew) * 0.25, mouthOpen: toMouth && !SG, sunglasses: SG,
+        extra: (x, y, rr) => { // swollen throat pouch packed with rasgullas
+          ctx.fillStyle = "#cf9470";
+          ctx.beginPath(); ctx.ellipse(x + rr * 0.3, y + rr * 1.15, rr * 0.75, rr * (0.5 + Math.max(0, chew) * 0.1), 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "rgba(0,0,0,.15)"; ctx.lineWidth = 0.8;
+          ctx.beginPath(); ctx.arc(x + rr * 0.3, y + rr * 1.15, rr * 0.45, 0.3, 2.6); ctx.stroke();
+        },
+      }),
+      back: (hand) => { // plate of white rasgullas
+        if (SG) return;
+        ctx.fillStyle = "#e5e7eb"; ctx.beginPath(); ctx.ellipse(hand.hx + 4, hand.hy - 1, 11, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#9ca3af"; ctx.lineWidth = 0.6; ctx.stroke();
+        for (const [dx, dy] of [[-1, -4], [5, -4.5], [10, -3.5], [3, -8]]) {
+          const g = ctx.createRadialGradient(hand.hx + dx - 1, hand.hy + dy - 1, 0.5, hand.hx + dx, hand.hy + dy, 3.6);
+          g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#e8e2d0");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hand.hx + dx, hand.hy + dy, 3.4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = "rgba(255,240,180,.5)"; ctx.fillRect(hand.hx - 5, hand.hy - 2, 18, 1.2); // sugar syrup
+      },
+      front: (hand) => {
+        if (SG || !toMouth) return;
+        const g = ctx.createRadialGradient(hand.hx, hand.hy - 3, 0.5, hand.hx + 1, hand.hy - 2, 3.6);
+        g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#e8e2d0");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hand.hx + 1, hand.hy - 2, 3.4, 0, Math.PI * 2); ctx.fill();
+      },
+    });
+    nameTag("Divya", 78, r.head.y - r.headR - 8);
+  }
 
-    ctx.save();
-    // Soft floor shadow
-    ctx.fillStyle = "rgba(0,0,0,.35)";
-    ctx.beginPath(); ctx.ellipse(x, floorY + 1, w * 0.6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
-
-    // Legs + shoes
-    ctx.fillStyle = pants;
-    ctx.fillRect(x - w * 0.3, legTop, w * 0.24, Math.max(6, legH - 3));
-    ctx.fillRect(x + w * 0.06, legTop, w * 0.24, Math.max(6, legH - 3));
-    ctx.fillStyle = "#111";
-    ctx.fillRect(x - w * 0.32, floorY - 4, w * 0.28, 4);
-    ctx.fillRect(x + w * 0.06, floorY - 4, w * 0.28, 4);
-
-    // Shaded torso / outfit
-    const tg = ctx.createLinearGradient(x - w / 2, torsoTop, x + w / 2, torsoTop + torsoH);
-    tg.addColorStop(0, shirt);
-    tg.addColorStop(1, "rgba(0,0,0,.35)");
-    ctx.fillStyle = shirt;
-    ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(x - w / 2, torsoTop, w, torsoH, 5) : ctx.rect(x - w / 2, torsoTop, w, torsoH);
-    ctx.fill();
-    ctx.fillStyle = "rgba(0,0,0,.18)";
-    ctx.fillRect(x, torsoTop + 2, w / 2 - 1, torsoH - 4);
-
-    // Neck
-    ctx.fillStyle = "#d99b76";
-    ctx.fillRect(x - 3, headY + headR - 2, 6, 6);
-
-    // Throat puff (for Divya storing rasgullas like a monkey!)
-    if (opts.throatPuff) {
-      const puff = 6.5 + Math.sin(t * 0.008) * 1.2;
-      ctx.fillStyle = "#e8ad88";
-      ctx.beginPath(); ctx.ellipse(x, headY + headR + 2, puff, puff * 0.78, 0, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // Arms & hands
-    ctx.strokeStyle = shirt; ctx.lineWidth = 4.5; ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(x - w / 2 + 1, torsoTop + 4);
-    ctx.lineTo(opts.leftArmX ?? (x - w / 2 - 6), opts.leftArmY ?? (torsoTop + 16));
-    ctx.moveTo(x + w / 2 - 1, torsoTop + 4);
-    ctx.lineTo(opts.rightArmX ?? (x + w / 2 + 6), opts.rightArmY ?? (torsoTop + 16));
-    ctx.stroke();
-    ctx.fillStyle = "#eab38f";
-    ctx.beginPath(); ctx.arc(opts.leftArmX ?? (x - w / 2 - 6), opts.leftArmY ?? (torsoTop + 16), 3, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(opts.rightArmX ?? (x + w / 2 + 6), opts.rightArmY ?? (torsoTop + 16), 3, 0, Math.PI * 2); ctx.fill();
-
-    // Head with realistic shading
-    const hg = ctx.createRadialGradient(x - 3, headY - 3, 2, x, headY, headR);
-    hg.addColorStop(0, "#f5c6a5");
-    hg.addColorStop(1, "#c9855e");
-    ctx.fillStyle = hg;
-    ctx.beginPath(); ctx.arc(x, headY, headR, 0, Math.PI * 2); ctx.fill();
-
-    // Puffed monkey cheeks if eating rasgulla
-    if (opts.cheekPuff) {
-      ctx.fillStyle = "#eab08c";
-      ctx.beginPath(); ctx.arc(x - 6, headY + 3, 4.5, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(x + 6, headY + 3, 4.5, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // Hair
-    ctx.fillStyle = hair;
-    ctx.beginPath(); ctx.arc(x, headY - 2, headR + 0.6, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
-
-    // Eyes, eyebrows & mouth
-    if (danceMode) {
-      drawKalaChasma(x, headY - 1, headR * 1.7);
-    } else {
-      ctx.fillStyle = "#1f2937";
-      ctx.beginPath(); ctx.arc(x - 3.5, headY - 1, 1.3, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(x + 3.5, headY - 1, 1.3, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(x - 3.9, headY - 1.6, 0.7, 0.7);
-      ctx.fillRect(x + 3.1, headY - 1.6, 0.7, 0.7);
-      ctx.strokeStyle = "#7c2d12"; ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      if (opts.mouthOpen) {
-        ctx.arc(x, headY + 4, 2.6, 0, Math.PI * 2);
-      } else {
-        ctx.arc(x, headY + 3, 3, 0.15, Math.PI - 0.15);
+  // ---- 2. Girish: self-obsessed, admiring himself in a hand mirror, sparkles
+  {
+    shadowAt(175, 11);
+    const pose = SG ? dancePose(200) : { ...idle(200), shF: 2.0, elF: 1.75, shB: -0.25, elB: 1.6, lean: -0.04 };
+    const r = drawHuman({
+      x: 175, y: floorY, h: 64, facing: 1, pose, skin: "#d29a74",
+      top: "#0f766e", bottom: "#0f2a2a", shoes: "#111", coat: true, trim: "#e2b33c", buttons: "#facc15",
+      head: (hx, hy, hr) => npcHead(hx, hy, hr, { skin: "#d29a74", hair: "#1a120d", style: "short", sunglasses: SG,
+        extra: (x, y, rr) => { // slick quiff
+          ctx.fillStyle = "#1a120d"; ctx.beginPath(); ctx.moveTo(x + rr * 0.2, y - rr * 0.95); ctx.quadraticCurveTo(x + rr * 1.1, y - rr * 1.5, x + rr * 0.95, y - rr * 0.55); ctx.lineTo(x + rr * 0.3, y - rr * 0.7); ctx.closePath(); ctx.fill();
+        } }),
+      front: (hand) => {
+        if (SG) return;
+        ctx.fillStyle = "#c0a062"; ctx.fillRect(hand.hx - 1, hand.hy - 2, 2, 6);  // handle
+        ctx.fillStyle = "#d4af37"; ctx.beginPath(); ctx.ellipse(hand.hx + 1, hand.hy - 8, 5, 6.5, -0.3, 0, Math.PI * 2); ctx.fill();
+        const mg = ctx.createLinearGradient(hand.hx - 3, hand.hy - 13, hand.hx + 4, hand.hy - 3);
+        mg.addColorStop(0, "#e0f2fe"); mg.addColorStop(1, "#7dd3fc");
+        ctx.fillStyle = mg; ctx.beginPath(); ctx.ellipse(hand.hx + 1, hand.hy - 8, 3.8, 5.2, -0.3, 0, Math.PI * 2); ctx.fill();
+      },
+    });
+    if (!SG) {
+      for (let k = 0; k < 3; k++) {
+        const a = t * 0.004 + k * 2.1, tw = (Math.sin(t * 0.01 + k * 2) + 1) / 2;
+        const sx = r.head.x + 14 + Math.cos(a) * 9, sy = r.head.y - 6 + Math.sin(a) * 7;
+        ctx.save(); ctx.globalAlpha = tw; ctx.fillStyle = "#fff7c2";
+        ctx.beginPath(); ctx.moveTo(sx, sy - 3.5); ctx.lineTo(sx + 1, sy - 1); ctx.lineTo(sx + 3.5, sy); ctx.lineTo(sx + 1, sy + 1); ctx.lineTo(sx, sy + 3.5); ctx.lineTo(sx - 1, sy + 1); ctx.lineTo(sx - 3.5, sy); ctx.lineTo(sx - 1, sy - 1); ctx.closePath(); ctx.fill();
+        ctx.restore();
       }
+    }
+    nameTag("Girish", 175, r.head.y - r.headR - 10);
+  }
+
+  // ---- 3. Jayesh: wearing Girish's exact outfit (copycat pose, glancing at Girish)
+  {
+    shadowAt(258, 11);
+    const pose = SG ? dancePose(420) : { ...idle(420), shF: -0.15, elF: 1.2, shB: 0.15, elB: 1.2 };
+    const r = drawHuman({
+      x: 258, y: floorY, h: 63, facing: -1, pose, skin: "#c98f68",
+      top: "#0f766e", bottom: "#0f2a2a", shoes: "#111", coat: true, trim: "#e2b33c", buttons: "#facc15",
+      head: (hx, hy, hr) => npcHead(hx, hy, hr, { skin: "#c98f68", hair: "#16100c", style: "short", sunglasses: SG }),
+    });
+    nameTag("Jayesh", 258, r.head.y - r.headR - 8);
+  }
+
+  // ---- 4. Pritish: short guy, happily grooving
+  {
+    shadowAt(330, 9);
+    const pose = SG ? dancePose(600) : { ...poseFor("dance", 0, t * 0.5 + 600), shF: 0.9 + Math.sin(t * 0.006) * 0.3, shB: 0.9 - Math.sin(t * 0.006) * 0.3 };
+    const r = drawHuman({
+      x: 330, y: floorY, h: 44, facing: 1, pose, skin: "#cf966f",
+      top: "#6d28d9", bottom: "#1f2937", shoes: "#111", shortSleeve: true,
+      head: (hx, hy, hr) => npcHead(hx, hy, hr, { skin: "#cf966f", hair: "#120c0a", style: "short", sunglasses: SG }),
+    });
+    nameTag("Pritish", 330, r.head.y - r.headR - 8);
+  }
+
+  // ---- 5. Samiksha: tiny (shorter than Pritish), lying on a big table, long flowing RED hair
+  {
+    const tblX = 372, tblTop = 622, tblW = 150;
+    // table with tablecloth
+    ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(tblX + tblW / 2, floorY + 1, tblW / 2, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#5b2a0c"; ctx.fillRect(tblX + 12, tblTop + 8, 6, floorY - tblTop - 8); ctx.fillRect(tblX + tblW - 18, tblTop + 8, 6, floorY - tblTop - 8);
+    const tc = ctx.createLinearGradient(0, tblTop, 0, tblTop + 18);
+    tc.addColorStop(0, "#fff7ed"); tc.addColorStop(1, "#e7d3b5");
+    ctx.fillStyle = tc; ctx.fillRect(tblX, tblTop, tblW, 6);
+    ctx.fillStyle = "#9f1239";
+    ctx.beginPath(); ctx.moveTo(tblX - 2, tblTop + 5);
+    for (let k = 0; k <= 10; k++) ctx.lineTo(tblX - 2 + k * (tblW + 4) / 10, tblTop + 16 + (k % 2) * 3);
+    ctx.lineTo(tblX + tblW + 2, tblTop + 5); ctx.closePath(); ctx.fill();
+
+    const lyingPose = SG
+      ? { hipF: 0.6 + Math.sin(t * 0.012) * 0.5, kneeF: 0.9, hipB: 0.1, kneeB: 0.2, shF: 2.8, elF: 0.4, shB: 2.6, elB: 0.4, lean: 0 }
+      : { hipF: 0.55, kneeF: 1.0, hipB: 0.05, kneeB: 0.1, shF: 0.35, elF: 0.35, shB: 0.15, elB: 0.2, lean: 0 }; // one knee up, arms relaxed, chilling
+    const H = 38;
+    const hairCol = "#c1121f";
+    const r = drawHuman({
+      x: tblX + tblW - 34, y: tblTop, h: H, facing: -1, rotate: Math.PI / 2, hipAt: tblTop - 4.5, pose: lyingPose, skin: "#e0a882",
+      top: "#ec4899", bottom: "#4c1d95", shoes: "#f9a8d4", saree: false, shortSleeve: true,
+      head: (hx, hy, hr) => npcHead(hx, hy, hr, { skin: "#e0a882", hair: hairCol, style: "long", female: true, bindi: true, sunglasses: SG }),
+    });
+    // long wavy red hair falling softly over the table edge
+    const hx = r.head.x, hy = r.head.y, sway = Math.sin(t * 0.003) * 1.5;
+    const edgeX = tblX + tblW;
+    for (let k = 0; k < 6; k++) {
+      ctx.strokeStyle = ["#7f0d14", "#b3121f", "#d9232f", "#a10f1c", "#e23a44", "#8f0e18"][k];
+      ctx.lineWidth = 1.3; ctx.lineCap = "round";
+      const sx = hx + r.headR * 0.6, sy = hy - r.headR * 0.5 + k * 1.4;
+      const len = 12 + (k % 3) * 4;
+      ctx.beginPath(); ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(edgeX - 1, tblTop - 3 + k * 0.4, edgeX + 1.5, tblTop + 1);
+      ctx.bezierCurveTo(edgeX + 4 + sway, tblTop + len * 0.35, edgeX + 0.5 + sway, tblTop + len * 0.7, edgeX + 2.5 + sway + k * 0.5, tblTop + len);
       ctx.stroke();
     }
-
-    if (opts.extra) opts.extra(x, by, headY, torsoTop);
-
-    // Name only (no description!)
-    ctx.fillStyle = "#fde68a";
-    ctx.font = "bold 11px Georgia, serif";
-    ctx.textAlign = "center";
-    ctx.fillText(name, x, by - 7);
-    ctx.restore();
-  };
-
-  // 1. Divya (bulky, holding plate of white rasgullas, eating & storing in puffed cheeks/throat like a monkey!)
-  const chew = Math.sin(t * 0.008) > 0;
-  drawHumanNpc(78, 34, 62, "#be185d", "#1e293b", "#111827", "Divya", 0.2, {
-    headR: 11.5,
-    cheekPuff: true,
-    throatPuff: true,
-    mouthOpen: chew,
-    leftArmX: 60, leftArmY: 632,
-    rightArmX: 84, rightArmY: chew ? 614 : 624,
-    extra: (x, by, headY) => {
-      // Plate with white rasgullas in left hand
-      ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.ellipse(58, 633, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath(); ctx.arc(53, 630, 3.8, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(60, 629, 3.8, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(57, 626, 3.5, 0, Math.PI * 2); ctx.fill();
-      // White rasgulla in right hand going into mouth
-      ctx.beginPath(); ctx.arc(84, chew ? 612 : 622, 3.6, 0, Math.PI * 2); ctx.fill();
-    }
-  });
-
-  // 2. Girish (self-obsessed, emerald-teal & gold suit, holding mirror up & admiring himself)
-  drawHumanNpc(168, 22, 62, "#0f766e", "#0f172a", "#111827", "Girish", 0.7, {
-    rightArmX: 185, rightArmY: 612,
-    extra: (x, by, headY, torsoTop) => {
-      ctx.fillStyle = "#facc15"; ctx.fillRect(x + 3, torsoTop + 5, 5, 4); // gold pocket square
-      // Oval silver mirror
-      ctx.fillStyle = "#cbd5e1"; ctx.beginPath(); ctx.ellipse(x + 18, headY + 2, 5.5, 7.5, -0.2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#bae6fd"; ctx.beginPath(); ctx.ellipse(x + 18, headY + 2, 4, 6, -0.2, 0, Math.PI * 2); ctx.fill();
-      if (Math.sin(t * 0.006) > 0) { ctx.font = "11px sans-serif"; ctx.fillText("✨", x + 22, headY - 8); }
-    }
-  });
-
-  // 3. Jayesh (wearing Girish's exact emerald-teal & gold suit!)
-  drawHumanNpc(255, 22, 62, "#0f766e", "#0f172a", "#111827", "Jayesh", 1.1, {
-    extra: (x, by, headY, torsoTop) => {
-      ctx.fillStyle = "#facc15"; ctx.fillRect(x + 3, torsoTop + 5, 5, 4);
-    }
-  });
-
-  // 4. Pritish (short height)
-  drawHumanNpc(335, 19, 40, "#7c3aed", "#1e293b", "#111827", "Pritish", 1.5, { headR: 9 });
-
-  // 5. Samiksha (RED hair, smaller than Pritish, lying on a big banquet table!)
-  const tblX = 385, tblY = 626, tblW = 135, tblH = 34;
-  ctx.fillStyle = "#78350f"; ctx.fillRect(tblX, tblY, tblW, 6);
-  ctx.fillRect(tblX + 12, tblY + 6, 6, tblH - 6); ctx.fillRect(tblX + tblW - 18, tblY + 6, 6, tblH - 6);
-  ctx.fillStyle = "#9f1239"; ctx.fillRect(tblX + 6, tblY + 6, tblW - 12, 10);
-  const sy = tblY - 9 + (danceMode ? Math.abs(Math.sin(t * 0.012)) * -4 : 0);
-  // Lying body (shorter than Pritish's 40px height!)
-  ctx.fillStyle = "#f43f5e";
-  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(tblX + 44, sy + 1, 22, 8, 3) : ctx.rect(tblX + 44, sy + 1, 22, 8); ctx.fill();
-  ctx.fillStyle = "#1e293b"; ctx.fillRect(tblX + 33, sy + 2, 12, 6); // legs
-  ctx.fillStyle = "#eab38f"; ctx.beginPath(); ctx.arc(tblX + 72, sy + 4, 6.5, 0, Math.PI * 2); ctx.fill();
-  // Vibrant RED hair!
-  ctx.fillStyle = "#dc2626";
-  ctx.beginPath(); ctx.arc(tblX + 75, sy + 3, 7.5, -1.2, 1.5); ctx.fill();
-  ctx.fillRect(tblX + 76, sy + 1, 11, 6);
-  if (danceMode) drawKalaChasma(tblX + 72, sy + 3, 11);
-  ctx.fillStyle = "#fde68a"; ctx.font = "bold 11px Georgia, serif"; ctx.textAlign = "center";
-  ctx.fillText("Samiksha", tblX + 64, sy - 9);
-
-  // 6. Rio (sitting on bench, headphones + floating music notes, holding whisky glass!)
-  const bx = 555, by = 630;
-  ctx.fillStyle = "#92400e"; ctx.fillRect(bx, by, 84, 7); // bench seat
-  ctx.fillRect(bx + 8, by + 7, 6, 23); ctx.fillRect(bx + 70, by + 7, 6, 23); // bench legs
-  ctx.fillRect(bx, by - 18, 84, 6); // backrest
-  const ry = by - 28 + (danceMode ? Math.abs(Math.sin(t * 0.012)) * -4 : 0);
-  ctx.fillStyle = "#1e293b"; ctx.fillRect(bx + 32, by - 3, 18, 12); // seated legs
-  ctx.fillStyle = "#334155";
-  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx + 31, ry + 13, 20, 18, 4) : ctx.rect(bx + 31, ry + 13, 20, 18); ctx.fill();
-  // Head
-  const rhg = ctx.createRadialGradient(bx + 39, ry + 5, 2, bx + 41, ry + 7, 9);
-  rhg.addColorStop(0, "#f5c6a5"); rhg.addColorStop(1, "#c9855e");
-  ctx.fillStyle = rhg; ctx.beginPath(); ctx.arc(bx + 41, ry + 7, 9, 0, Math.PI * 2); ctx.fill();
-  // Headphones
-  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 2.8;
-  ctx.beginPath(); ctx.arc(bx + 41, ry + 6, 10, Math.PI, 0); ctx.stroke();
-  ctx.fillStyle = "#0ea5e9"; ctx.fillRect(bx + 29, ry + 3, 4.5, 8); ctx.fillRect(bx + 48.5, ry + 3, 4.5, 8);
-  if (danceMode) drawKalaChasma(bx + 41, ry + 6, 15);
-  else {
-    ctx.fillStyle = "#1f2937";
-    ctx.beginPath(); ctx.arc(bx + 38, ry + 6, 1.2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(bx + 44, ry + 6, 1.2, 0, Math.PI * 2); ctx.fill();
+    nameTag("Samiksha", tblX + tblW / 2, tblTop - 20);
   }
-  // Whisky glass with amber whisky & ice
-  ctx.fillStyle = "rgba(255,255,255,.38)"; ctx.fillRect(bx + 56, ry + 15, 9, 11);
-  ctx.fillStyle = "#d97706"; ctx.fillRect(bx + 57, ry + 20, 7, 5);
-  ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fillRect(bx + 58, ry + 19, 3, 3);
-  const noteY = ry - 2 - ((t * 0.02) % 12);
-  ctx.fillStyle = "#fde047"; ctx.font = "11px sans-serif"; ctx.fillText("🎵", bx + 62, noteY);
-  ctx.fillStyle = "#fde68a"; ctx.font = "bold 11px Georgia, serif"; ctx.textAlign = "center";
-  ctx.fillText("Rio", bx + 42, ry - 10);
 
-  // 7. Crystal (fluffy white fur cat lying cozily near Rio's bench!)
-  const cxCat = 708, cyCat = 651 + (danceMode ? Math.abs(Math.sin(t * 0.012)) * -4 : 0);
-  ctx.fillStyle = "rgba(0,0,0,.3)";
-  ctx.beginPath(); ctx.ellipse(cxCat, floorY, 20, 3.5, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#f8fafc";
-  ctx.beginPath(); ctx.ellipse(cxCat, cyCat, 18, 9, 0, 0, Math.PI * 2); ctx.fill(); // fluffy body
-  ctx.beginPath(); ctx.arc(cxCat - 14, cyCat - 5, 8, 0, Math.PI * 2); ctx.fill(); // head
-  // Cat ears + pink inner ears
-  ctx.beginPath(); ctx.moveTo(cxCat - 20, cyCat - 10); ctx.lineTo(cxCat - 17, cyCat - 18); ctx.lineTo(cxCat - 13, cyCat - 11); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(cxCat - 13, cyCat - 11); ctx.lineTo(cxCat - 10, cyCat - 18); ctx.lineTo(cxCat - 7, cyCat - 10); ctx.fill();
-  ctx.fillStyle = "#fda4af";
-  ctx.beginPath(); ctx.moveTo(cxCat - 18.5, cyCat - 11); ctx.lineTo(cxCat - 17, cyCat - 15.5); ctx.lineTo(cxCat - 14.5, cyCat - 11); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(cxCat - 12, cyCat - 11); ctx.lineTo(cxCat - 10, cyCat - 15.5); ctx.lineTo(cxCat - 8.5, cyCat - 11); ctx.fill();
-  // Curled tail
-  ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(cxCat + 16, cyCat); ctx.quadraticCurveTo(cxCat + 28, cyCat - 10, cxCat + 20, cyCat - 15); ctx.stroke();
-  if (danceMode) drawKalaChasma(cxCat - 14, cyCat - 5, 12);
-  else {
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath(); ctx.arc(cxCat - 16.5, cyCat - 6, 1.2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(cxCat - 11.5, cyCat - 6, 1.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#fb7185";
-    ctx.beginPath(); ctx.arc(cxCat - 14, cyCat - 3.5, 1.3, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.fillStyle = "#fde68a"; ctx.font = "bold 11px Georgia, serif"; ctx.textAlign = "center";
-  ctx.fillText("Crystal", cxCat - 2, cyCat - 23);
+  // ---- 6. Rio: seated on a bench with headphones, nodding to music, whisky in hand
+  {
+    const bx = 556, seatTop = 640;
+    ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(bx + 44, floorY + 1, 46, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#6b3410"; ctx.fillRect(bx, seatTop - 26, 88, 5);       // backrest
+    ctx.fillStyle = "#4a240b"; ctx.fillRect(bx + 4, seatTop - 22, 4, 22); ctx.fillRect(bx + 80, seatTop - 22, 4, 22);
+    const sg = ctx.createLinearGradient(0, seatTop, 0, seatTop + 6);
+    sg.addColorStop(0, "#a0521c"); sg.addColorStop(1, "#5e2d0e");
+    ctx.fillStyle = sg; ctx.fillRect(bx, seatTop, 88, 6);
+    ctx.fillStyle = "#4a240b"; ctx.fillRect(bx + 6, seatTop + 6, 5, floorY - seatTop - 6); ctx.fillRect(bx + 77, seatTop + 6, 5, floorY - seatTop - 6);
 
-  // 8. Aditi (drunk with bottle, vomiting on the right lounge wall!)
-  ctx.fillStyle = "#4d101b"; ctx.fillRect(880, 540, 20, 135);
-  drawHumanNpc(834, 21, 56, "#f59e0b", "#1e293b", "#1f2937", "Aditi", 2.0, {
-    leftArmX: 818, leftArmY: 632,
-    extra: (x, by, headY) => {
-      // Bottle in left hand
-      ctx.fillStyle = "#166534"; ctx.fillRect(814, 624, 5, 12);
-      const sick = !danceMode && Math.sin(t * 0.003) > -0.1;
-      if (sick) {
-        ctx.fillStyle = "#84cc16";
-        ctx.beginPath(); ctx.moveTo(x + 7, headY + 4); ctx.lineTo(880, headY + 14); ctx.lineTo(880, headY + 28); ctx.closePath(); ctx.fill();
-        ctx.fillRect(874, headY + 14, 6, 32);
+    const nod = SG ? 0 : Math.max(0, Math.sin(t * 0.016)) * 0.08;
+    const pose = SG
+      ? { hipF: 1.45, kneeF: 1.5 + Math.sin(t * 0.012) * 0.3, hipB: 1.4, kneeB: 1.5, shF: 2.7, elF: 0.4, shB: 2.4, elB: 0.5, lean: Math.sin(t * 0.012) * 0.1 }
+      : { hipF: 1.5, kneeF: 1.55, hipB: 1.42, kneeB: 1.45, shF: 0.95, elF: 1.45, shB: 0.35, elB: 0.6, lean: -0.08 + nod };
+    const r = drawHuman({
+      x: bx + 36, y: floorY, h: 60, facing: 1, pose, hipAt: seatTop - 1, skin: "#b97e58",
+      top: "#1e293b", bottom: "#334155", shoes: "#0f0f0f", shortSleeve: true,
+      head: (hx, hy, hr) => npcHead(hx, hy, hr, { skin: "#b97e58", hair: "#0d0907", style: "short", eyesClosed: !SG, sunglasses: SG,
+        extra: (x, y, rr) => { // headphones
+          ctx.strokeStyle = "#e5e7eb"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(x - rr * 0.1, y - rr * 0.1, rr * 1.08, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+          ctx.fillStyle = "#0ea5e9"; ctx.beginPath(); ctx.ellipse(x - rr * 0.3, y + rr * 0.05, rr * 0.3, rr * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+        } }),
+      front: (hand) => { // whisky glass
+        if (SG) return;
+        ctx.fillStyle = "rgba(220,235,255,.35)"; ctx.fillRect(hand.hx - 3.5, hand.hy - 9, 7, 9);
+        ctx.fillStyle = "#c9761b"; ctx.fillRect(hand.hx - 3, hand.hy - 5, 6, 4.5);
+        ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fillRect(hand.hx - 2, hand.hy - 6, 2.5, 2.5);
+        ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 0.6; ctx.strokeRect(hand.hx - 3.5, hand.hy - 9, 7, 9);
+      },
+    });
+    if (!SG) { // floating music notes
+      for (let k = 0; k < 2; k++) {
+        const pr = ((t * 0.0006) + k * 0.5) % 1;
+        ctx.save(); ctx.globalAlpha = 1 - pr; ctx.fillStyle = "#fde047"; ctx.font = "11px sans-serif";
+        ctx.fillText(k ? "\u266B" : "\u266A", r.head.x + 10 + pr * 12, r.head.y - 6 - pr * 22);
+        ctx.restore();
       }
     }
-  });
+    nameTag("Rio", r.head.x, r.head.y - r.headR - 10);
+  }
+
+  // ---- 7. Crystal: fluffy white cat curled up & napping
+  {
+    const cx = 712, cy = floorY - 7 + (SG ? -Math.abs(Math.sin(t * 0.012)) * 4 : 0);
+    const breathe = Math.sin(t * 0.004) * 0.6;
+    ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(cx, floorY + 1, 22, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    const fur = ctx.createRadialGradient(cx - 4, cy - 5, 2, cx, cy, 20);
+    fur.addColorStop(0, "#ffffff"); fur.addColorStop(1, "#d6dbe3");
+    ctx.fillStyle = fur;
+    // fluffy body (scalloped outline)
+    ctx.beginPath();
+    for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.35) {
+      const rr = 1 + (Math.round(a / 0.35) % 2) * 0.06;
+      ctx.lineTo(cx + Math.cos(a) * 19 * rr, cy + Math.sin(a) * (9 + breathe) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+    // tail curled around the front
+    ctx.strokeStyle = "#eef1f5"; ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(cx + 16, cy + 2); ctx.quadraticCurveTo(cx + 10 + Math.sin(t * 0.003) * 2, cy + 11, cx - 6, cy + 8); ctx.stroke();
+    // head resting on paws
+    ctx.fillStyle = fur;
+    ctx.beginPath(); ctx.ellipse(cx - 15, cy - 3, 8.5, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx - 22, cy - 7); ctx.lineTo(cx - 20, cy - 15); ctx.lineTo(cx - 16, cy - 9); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx - 14, cy - 9); ctx.lineTo(cx - 10, cy - 15); ctx.lineTo(cx - 9, cy - 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#fbb6c4";
+    ctx.beginPath(); ctx.moveTo(cx - 20.8, cy - 8.5); ctx.lineTo(cx - 19.8, cy - 12.5); ctx.lineTo(cx - 17.5, cy - 9.2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx - 13, cy - 9); ctx.lineTo(cx - 10.6, cy - 12.6); ctx.lineTo(cx - 10.2, cy - 7.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f8fafc"; ctx.beginPath(); ctx.ellipse(cx - 18, cy + 4, 4, 2.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx - 11, cy + 4.5, 4, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+    if (SG) drawKalaChasma(cx - 15, cy - 4, 13);
+    else {
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.arc(cx - 18, cy - 4, 1.6, 0.2, Math.PI - 0.2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx - 12, cy - 4, 1.6, 0.2, Math.PI - 0.2); ctx.stroke();
+    }
+    ctx.fillStyle = "#f472b6"; ctx.beginPath(); ctx.arc(cx - 15, cy - 1, 1.1, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(100,116,139,.7)"; ctx.lineWidth = 0.5;
+    for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx - 15 + d * 2, cy - 0.5); ctx.lineTo(cx - 15 + d * 9, cy - 1.5); ctx.stroke(); }
+    if (!SG) { ctx.save(); ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 0.003); ctx.fillStyle = "#e2e8f0"; ctx.font = "italic 9px Georgia"; ctx.fillText("z", cx - 26, cy - 16); ctx.font = "italic 7px Georgia"; ctx.fillText("z", cx - 30, cy - 22); ctx.restore(); }
+    nameTag("Crystal", cx - 2, cy - 22);
+  }
+
+  // ---- 8. Aditi: drunk, leaning on the wall with a bottle, throwing up
+  {
+    ctx.fillStyle = "#3d0c15"; ctx.fillRect(880, 540, 20, 135);
+    ctx.fillStyle = "rgba(217,164,65,.25)"; ctx.fillRect(880, 540, 2, 135);
+    const sick = !SG && Math.sin(t * 0.003) > -0.2;
+    const sway = SG ? 0 : Math.sin(t * 0.004) * 0.06;
+    shadowAt(840, 11);
+    const pose = SG ? dancePose(800) : { hipF: 0.2, kneeF: 0.35, hipB: -0.15, kneeB: 0.3, shF: 1.65, elF: -0.15, shB: 0.45, elB: 0.85, lean: (sick ? 0.42 : 0.28) + sway, bob: 0 };
+    const r = drawHuman({
+      x: 840, y: floorY, h: 58, facing: 1, pose, skin: "#d8a07c",
+      top: "#f59e0b", bottom: "#f59e0b", shoes: "#7c2d12", saree: true, trim: "#7c2d12", shortSleeve: true,
+      head: (hx, hy, hr) => npcHead(hx, hy, hr, { skin: "#d8a07c", hair: "#1b1210", style: "ponytail", female: true, mouthOpen: sick, eyesClosed: sick, sunglasses: SG,
+        extra: (x, y, rr) => { if (!SG) { ctx.fillStyle = "rgba(132,204,22,.35)"; ctx.beginPath(); ctx.arc(x + rr * 0.3, y + rr * 0.2, rr * 0.55, 0, Math.PI * 2); ctx.fill(); } } }),
+      back: (hand) => { // bottle
+        if (SG) return;
+        ctx.fillStyle = "#14532d"; ctx.fillRect(hand.hx - 2.5, hand.hy - 2, 5, 12);
+        ctx.fillRect(hand.hx - 1.2, hand.hy - 6, 2.4, 5);
+        ctx.fillStyle = "rgba(255,255,255,.3)"; ctx.fillRect(hand.hx - 1.8, hand.hy, 1, 8);
+      },
+    });
+    if (sick) {
+      const mx = r.head.x + r.headR * 0.7, my = r.head.y + r.headR * 0.55;
+      const vg = ctx.createLinearGradient(mx, my, 880, my + 30);
+      vg.addColorStop(0, "#a3c93a"); vg.addColorStop(1, "#6b8e23");
+      ctx.fillStyle = vg;
+      ctx.beginPath(); ctx.moveTo(mx, my - 1.5); ctx.quadraticCurveTo(mx + 14, my - 4, 880, my + 4); ctx.lineTo(880, my + 14); ctx.quadraticCurveTo(mx + 12, my + 6, mx, my + 1.5); ctx.closePath(); ctx.fill();
+      // splatter running down the wall + puddle
+      ctx.fillStyle = "#7fa32b";
+      for (let k = 0; k < 4; k++) { const dl = 10 + ((t * 0.02 + k * 7) % 30); ctx.fillRect(875 + k * 1.2, my + 6, 2, dl); }
+      ctx.beginPath(); ctx.ellipse(868, floorY - 1, 12, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    nameTag("Aditi", 838, r.head.y - r.headR - 8);
+  }
 
   ctx.restore();
 }
 
 function render(t) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.imageSmoothingQuality = "high";
   ctx.clearRect(0, 0, 900, 675);
   const bg = ctx.createLinearGradient(0, 0, 0, 540);
   bg.addColorStop(0, "#2b0610");
