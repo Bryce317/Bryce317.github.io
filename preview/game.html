@@ -469,8 +469,8 @@ const LEVELS = [
       { target: "bridge3", x: 710, top: 295 }, // Di flips switch in her home so Bhaiya can cross!
     ],
     pools: [
-      { type: "dark", x: 510, w: 50, top: GROUND },
-      { type: "dark", x: 285, w: 50, top: GROUND },
+      { type: "dark", x: 525, w: 24, top: GROUND },
+      { type: "dark", x: 295, w: 24, top: GROUND },
     ],
     gems: [
       { type: "water", x: 750, y: 270, makeup: "💄" },
@@ -812,24 +812,22 @@ function update() {
     if (state.vStage === "drive") {
       const c = state.car;
       // Ankit Bhaiya: ONLY Left (KeyA) to drive home; Sayani Di: Right (ArrowRight) & Jump (ArrowUp)
-      const accel = (keys["ArrowRight"] ? 0.24 : 0) - (keys["KeyA"] ? 0.26 : 0);
-      c.vx = accel !== 0 ? Math.max(-3.0, Math.min(2.2, c.vx + accel)) : c.vx * 0.9;
+      const accel = (keys["ArrowRight"] ? 0.25 : 0) - (keys["KeyA"] ? 0.28 : 0);
+      c.vx = accel !== 0 ? Math.max(-3.4, Math.min(2.4, c.vx + accel)) : c.vx * 0.9;
       if (Math.abs(c.vx) < 0.04) c.vx = 0;
       const jPressed = keys["ArrowUp"] && !c.jumpWasDown;
       c.jumpWasDown = !!keys["ArrowUp"];
-      if (jPressed && c.onGround) { c.vy = -10.5; c.onGround = false; }
-      c.vy = Math.min(10, c.vy + 0.5);
+      if (jPressed && c.onGround) { c.vy = -12.0; c.onGround = false; }
+      c.vy = Math.min(11, c.vy + 0.48);
       c.x = Math.max(24, Math.min(760, c.x + c.vx));
       c.y += c.vy;
       if (c.y >= GROUND - c.h) { c.y = GROUND - c.h; c.vy = 0; c.onGround = true; }
       c.wheelRot += c.vx * 0.08;
-      // Road puddle bump (playful bounce if not jumped over)
+      // Small road puddle bump (tight wheelbase hitbox so jumping over is easy)
       for (const pool of L.pools) {
-        const pr = { x: pool.x + 6, y: pool.y, w: pool.w - 12, h: pool.h };
-        if (rectsOverlap({ x: c.x + 12, y: c.y, w: c.w - 24, h: c.h }, pr) && c.onGround) {
-          c.vx = 2.6; c.vy = -4.5; c.onGround = false;
-          state.warnText = "Jump over the road puddles with Sayani's ▲ button!";
-          state.warnTimer = 90;
+        const pr = { x: pool.x + 6, y: pool.y, w: Math.max(8, pool.w - 12), h: pool.h };
+        if (rectsOverlap({ x: c.x + 28, y: c.y, w: c.w - 56, h: c.h }, pr) && c.onGround) {
+          c.vx = 2.2; c.vy = -4.2; c.onGround = false;
         }
       }
       if (c.x <= 75) {
@@ -850,8 +848,23 @@ function update() {
   }
 
   const solids = getSolidRects(L);
-  stepPlayer(state.fire, keys["KeyA"], keys["KeyD"], keys["KeyW"], solids, 1);
-  stepPlayer(state.water, keys["ArrowLeft"], keys["ArrowRight"], keys["ArrowUp"], solids, state.water.crying ? 0.42 : 1);
+  if (L.isVidaai && state.vStage === "arrival") {
+    // Bhaiya holds Sayani Di's hand: ONLY Bhaiya's controls move BOTH together slowly until they hop into the SUV!
+    stepPlayer(state.fire, keys["KeyA"], keys["KeyD"], keys["KeyW"], solids, 0.42);
+    stepPlayer(state.water, keys["KeyA"], keys["KeyD"], keys["KeyW"], solids, 0.42);
+    // Keep Di right beside Bhaiya holding his hand
+    state.water.x = state.fire.x + 24;
+    state.water.y = state.fire.y;
+    state.water.facing = state.fire.facing;
+  } else {
+    stepPlayer(state.fire, keys["KeyA"], keys["KeyD"], keys["KeyW"], solids, 1);
+    stepPlayer(state.water, keys["ArrowLeft"], keys["ArrowRight"], keys["ArrowUp"], solids, 1);
+    if (L.isVidaai && state.vStage === "reach") {
+      // Sayani Di stays inside her home until Bhaiya arrives to pick her up!
+      if (state.water.x < 692) { state.water.x = 692; state.water.vx = 0; }
+      if (state.water.y > 245) { state.water.y = 245; state.water.vy = 0; state.water.onGround = true; }
+    }
+  }
 
   // Gems
   for (const gm of state.gems) {
@@ -868,7 +881,7 @@ function update() {
     if (rectsOverlap(state.fire, pr)) { pb.taken = true; updateGemHUD(); }
   }
 
-  // Vidaai arrival: Pritish drives in with White Scorpio; Bhaiya & crying Di hop in
+  // Vidaai arrival: Pritish drives in with White Scorpio; Bhaiya holds crying Di's hand & both hop in together
   if (L.isVidaai && state.vStage === "arrival") {
     const c = state.car;
     if (c.x > 665) {
@@ -876,9 +889,9 @@ function update() {
       c.wheelRot -= 0.14;
     } else {
       const carBox = { x: c.x, y: c.y, w: c.w, h: c.h };
-      if (!c.fireIn && rectsOverlap(state.fire, carBox)) { c.fireIn = true; state.fire.hidden = true; }
-      if (!c.waterIn && rectsOverlap(state.water, carBox)) { c.waterIn = true; state.water.hidden = true; }
-      if (c.fireIn && c.waterIn) {
+      if (rectsOverlap(state.fire, carBox) || rectsOverlap(state.water, carBox)) {
+        c.fireIn = true; c.waterIn = true;
+        state.fire.hidden = true; state.water.hidden = true;
         state.vStage = "cryWait";
         state.vTimer = 0;
       }
@@ -896,22 +909,23 @@ function update() {
   // Doors
   const fDoor = { x: L.fireDoor[0], y: L.fireDoor[1], w: 36, h: 50 };
   const wDoor = { x: L.waterDoor[0], y: L.waterDoor[1], w: 36, h: 50 };
-  if (rectsOverlap(state.fire, fDoor) && rectsOverlap(state.water, wDoor)) {
+  if (L.isVidaai) {
+    // In Level 3, Bhaiya reaches Sayani Di's home door to pick her up!
+    if (state.vStage === "reach" && rectsOverlap(state.fire, fDoor)) {
+      if (state.gems.some(g => g.makeup && !g.taken)) {
+        state.warnText = "Sayani Di must finish her makeup (💄 🪞) first!";
+        state.warnTimer = 90;
+        return;
+      }
+      state.vStage = "arrival";
+      state.water.crying = true;
+      state.fire.x = 790; state.fire.y = GROUND - 50;
+      state.water.x = 814; state.water.y = GROUND - 50;
+    }
+  } else if (rectsOverlap(state.fire, fDoor) && rectsOverlap(state.water, wDoor)) {
     if (L.hasPokeballs && state.pokeballs.some(pb => !pb.taken)) {
       state.warnText = "Ankit Bhaiya must collect both Poké Balls first!";
       state.warnTimer = 90;
-      return;
-    }
-    if (L.isVidaai) {
-      if (state.vStage === "reach") {
-        if (state.gems.some(g => g.makeup && !g.taken)) {
-          state.warnText = "Sayani Di must finish her makeup (💄 🪞) first!";
-          state.warnTimer = 90;
-          return;
-        }
-        state.vStage = "arrival";
-        state.water.crying = true;
-      }
       return;
     }
     paused = true;
@@ -2180,17 +2194,14 @@ function drawVidaaiScene(t) {
     ctx.fillText("Pritish", 262, pr.head.y - pr.head.r - 8);
   }
 
-  // Stage instruction banner
-  let msg = "";
-  if (state.vStage === "arrival") msg = "😢 Sayani Di is crying (moving slowly) — both hop into Pritish's White Scorpio!";
-  else if (state.vStage === "cryWait") msg = "😢 Vidaai moment... getting ready to drive home...";
-  else if (state.vStage === "drive") msg = "🚙 Drive Home! Ankit: ◀ Left (Drive) · Sayani: ▶ Right (Brake) & ▲ Jump!";
-  else if (state.vStage === "homeDance") msg = "🎉 Welcome Home! Sayani Di is smiling & everyone is dancing!";
-  if (msg) {
-    ctx.fillStyle = "rgba(18,2,6,.82)"; ctx.fillRect(190, 26, 520, 26);
-    ctx.strokeStyle = "#d9a441"; ctx.lineWidth = 1; ctx.strokeRect(190, 26, 520, 26);
-    ctx.fillStyle = "#fde68a"; ctx.font = "bold 12px Georgia, serif"; ctx.textAlign = "center";
-    ctx.fillText(msg, 450, 43);
+  // Draw clasped hands when Bhaiya holds Sayani Di's hand walking to the White Scorpio
+  if (LEVELS[levelIdx].isVidaai && state.vStage === "arrival" && !state.fire.hidden && !state.water.hidden) {
+    ctx.save();
+    const hx = (state.fire.x + state.fire.w / 2 + state.water.x + state.water.w / 2) / 2;
+    const hy = state.fire.y + 32;
+    ctx.fillStyle = "#d29a74"; ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(hx, hy, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -2222,8 +2233,8 @@ function render(t) {
   if (L.isVidaai) drawVidaaiScene(t);
 
   // Doors
-  drawDoor(L.fireDoor[0], L.fireDoor[1], "#ff7a3d", "🔥");
-  drawDoor(L.waterDoor[0], L.waterDoor[1], "#38bdf8", "💧");
+  drawDoor(L.fireDoor[0], L.fireDoor[1], "#ff7a3d", L.isVidaai ? "🏡" : "🔥");
+  if (!L.isVidaai) drawDoor(L.waterDoor[0], L.waterDoor[1], "#38bdf8", "💧");
 
   // Walls (carved stone & gold trim)
   for (const [wx, wy, ww, wh] of L.walls) {
