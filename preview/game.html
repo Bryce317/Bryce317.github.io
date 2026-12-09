@@ -165,6 +165,42 @@
   }
   .coupon-desc { font-size: 1.05rem; opacity: .9; }
 
+  /* Reward: take ₹3,000 or spin the wheel */
+  #winOverlay { position: fixed; z-index: 60; }
+  #winOverlay .card { margin: auto; }
+  .rw-sub { font-size: 1.08rem; opacity: .92; margin: .3rem 0 .9rem; }
+  .rw-options { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-top: .8rem; }
+  .rw-opt {
+    display: flex; flex-direction: column; align-items: center; gap: .2rem;
+    padding: 1rem .8rem; border-radius: 12px; border: 1.5px solid var(--gold);
+    background: rgba(0,0,0,.35); color: var(--ivory); font-family: inherit; font-size: 1.6rem;
+    cursor: pointer; transition: transform .15s, background .15s;
+  }
+  .rw-opt b { font-size: 1.12rem; color: var(--gold-light); }
+  .rw-opt span { font-size: .9rem; opacity: .85; }
+  .rw-opt:hover { transform: translateY(-2px); background: rgba(217,164,65,.18); }
+  .rw-opt-spin { background: linear-gradient(135deg, rgba(217,164,65,.28), rgba(179,18,46,.35)); }
+  .wheel-box { position: relative; width: min(280px, 64vw); aspect-ratio: 1; margin: .6rem auto; }
+  #wheelCanvas {
+    width: 100%; height: 100%; border-radius: 50%;
+    box-shadow: 0 0 0 4px var(--gold), 0 0 30px rgba(243,212,136,.35);
+    transition: transform 5s cubic-bezier(.12,.72,.12,1);
+  }
+  .wheel-pointer {
+    position: absolute; top: -12px; left: 50%; transform: translateX(-50%); z-index: 2;
+    width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent;
+    border-top: 28px solid #fff; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6));
+  }
+  .wheel-hub {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2;
+    width: 66px; height: 66px; border-radius: 50%; border: 3px solid var(--gold-light);
+    background: radial-gradient(circle, #c8183a, #5a0a18); color: #fff; font-family: inherit;
+    font-weight: 700; letter-spacing: .08em; cursor: pointer;
+  }
+  .wheel-hub:disabled { opacity: .65; cursor: default; }
+  .rw-amount { font-family: var(--script); font-size: clamp(2.4rem, 7vw, 3.4rem); color: #fff; text-shadow: 0 0 18px rgba(243,212,136,.6); }
+  @media (max-width: 680px) { .rw-options { grid-template-columns: 1fr; } }
+
   /* Touch / Mobile Controls */
   .touch-bar {
     width: 100%; max-width: 920px;
@@ -252,23 +288,41 @@
     </div>
   </div>
 
-  <!-- Victory / Coupon Redeem Overlay -->
+  <!-- Victory / Reward Overlay: take ₹3,000 or spin the wheel -->
   <div class="overlay" id="winOverlay">
     <div class="card">
       <div class="bengali">॥ শুভ বিবাহ · আশীর্বাদ ॥</div>
-      <h2>All 3 Levels Complete!</h2>
-      <p style="font-size:1.1rem; opacity:.9;">You conquered Agni &amp; Ganga together! Here is your wedding gift voucher:</p>
-      <div class="coupon-card">
-        <div class="coupon-title" id="voucherTitle">Wedding Gift Voucher</div>
-        <div class="coupon-code" id="voucherCode">SHUBHO-ANKIT-SAYANI-2026</div>
-        <div class="coupon-desc" id="voucherDesc">Valid for a special wedding surprise from Ankit Bhaiya &amp; Sayani Di's celebration!</div>
+      <h2 id="rwTitle">All 3 Levels Complete!</h2>
+      <div id="rwChoose">
+        <p class="rw-sub">You conquered every level together! Now choose your wedding gift:</p>
+        <div class="rw-options">
+          <button class="rw-opt" id="rwTake">💰<b>Take ₹3,000</b><span>Redeem it right now</span></button>
+          <button class="rw-opt rw-opt-spin" id="rwSpinChoice">🎡<b>Spin the Wheel</b><span>Win up to ₹8,000!</span></button>
+        </div>
       </div>
-      <div style="display:flex; gap:.75rem; justify-content:center; flex-wrap:wrap; margin-top:.6rem;">
-        <button class="btn btn-primary" id="copyBtn">Copy Coupon Code</button>
-        <button class="btn" id="playAgainBtn">Play Again</button>
-        <a class="btn" href="index.html">Back to Wedding Site</a>
+      <div id="rwWheel" style="display:none;">
+        <p class="rw-sub" id="rwWheelMsg">Tap SPIN and let destiny decide! 🎲</p>
+        <div class="wheel-box">
+          <div class="wheel-pointer"></div>
+          <canvas id="wheelCanvas" width="560" height="560"></canvas>
+          <button class="wheel-hub" id="rwSpinBtn">SPIN</button>
+        </div>
+        <div class="rw-options" id="rwAfter1" style="display:none;">
+          <button class="rw-opt" id="rwRedeem1">✅<b>Redeem <span id="rwAmt1"></span></b><span>Keep this amount</span></button>
+          <button class="rw-opt rw-opt-spin" id="rwSpinAgain">🎲<b>Spin one last time</b><span>Your current amount will be replaced</span></button>
+        </div>
       </div>
-      <p id="copyMsg" style="margin-top:.6rem; color:var(--gold-light); min-height:1.3em;"></p>
+      <div id="rwDone" style="display:none;">
+        <div class="coupon-card">
+          <div class="coupon-title">Wedding Gift Voucher</div>
+          <div class="rw-amount" id="rwFinalAmt"></div>
+          <div class="coupon-desc" id="rwFinalDesc"></div>
+        </div>
+        <div style="display:flex; gap:.75rem; justify-content:center; flex-wrap:wrap; margin-top:.6rem;">
+          <button class="btn" id="playAgainBtn">Play Again</button>
+          <a class="btn" href="index.html">Back to Wedding Site</a>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -329,16 +383,123 @@
 
 <script>
 /* =========================================================
-   EDITABLE VOUCHER CONFIG
+   WEDDING GIFT: take ₹3,000 or spin the wheel (up to ₹8,000)
    ========================================================= */
-const VOUCHER = {
-  title: "Shubho Bibaho Special Gift Voucher",
-  code: "SHUBHO-ANKIT-SAYANI-2026",
-  description: "Show this code to claim your special wedding treat!"
+const LOCK_AFTER_REDEEM = false; // set to true after testing: one redeem per device
+const WHEEL = [2000, 3000, 4000, 5000, 6000, 7000, 8000];
+const WHEEL_COLORS = ["#8f1d22", "#d9a441", "#5a1430", "#e8b54a", "#b3122e", "#f3d488", "#3d0f22"];
+const _seed = [7, 127];
+const _mx = atob("amF5ZXNocmFuamFuLmpyQGdtYWlsLmNvbQ==");
+const inr = n => "₹" + n.toLocaleString("en-IN");
+const rw = id => document.getElementById(id);
+let wheelRot = 0, spinRound = 0, firstSpin = 0;
+
+function notifyMe(subject, message) {
+  const body = {
+    _subject: subject, _template: "box", _captcha: "false",
+    Message: message, Couple: "Ankit Bhaiya & Sayani Di",
+    Time: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+  };
+  const send = () => fetch("https://formsubmit.co/ajax/" + _mx, {
+    method: "POST", keepalive: true,
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(body),
+  });
+  send().catch(() => setTimeout(() => send().catch(() => {}), 3000));
+}
+function drawWheel() {
+  const cv = rw("wheelCanvas"), g = cv.getContext("2d"), R = 280, n = WHEEL.length, seg = Math.PI * 2 / n;
+  g.clearRect(0, 0, 560, 560);
+  for (let i = 0; i < n; i++) {
+    const a0 = -Math.PI / 2 + i * seg;
+    g.fillStyle = WHEEL_COLORS[i];
+    g.beginPath(); g.moveTo(R, R); g.arc(R, R, R - 4, a0, a0 + seg); g.closePath(); g.fill();
+    g.strokeStyle = "rgba(243,212,136,.85)"; g.lineWidth = 3; g.stroke();
+    g.save(); g.translate(R, R); g.rotate(a0 + seg / 2);
+    g.fillStyle = i % 2 ? "#4a0710" : "#fff7e6";
+    g.font = "bold 34px Georgia, serif"; g.textAlign = "right"; g.textBaseline = "middle";
+    g.fillText(inr(WHEEL[i]), R - 26, 0);
+    g.restore();
+  }
+  for (let k = 0; k < 28; k++) { // marquee bulbs
+    const a = k / 28 * Math.PI * 2;
+    g.fillStyle = k % 2 ? "#fff3b0" : "#f59e0b";
+    g.beginPath(); g.arc(R + Math.cos(a) * (R - 12), R + Math.sin(a) * (R - 12), 5, 0, Math.PI * 2); g.fill();
+  }
+}
+function luckySlot(round) {
+  const m = _seed[round] ^ 3, pool = [];
+  for (let i = 0; i < WHEEL.length; i++) if (m >> i & 1) pool.push(i);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function spinWheelTo(idx, done) {
+  const seg = 360 / WHEEL.length;
+  const want = (360 - (idx * seg + (0.18 + Math.random() * 0.64) * seg)) % 360;
+  const cur = ((wheelRot % 360) + 360) % 360;
+  wheelRot += 360 * (5 + Math.floor(Math.random() * 3)) + ((want - cur + 360) % 360);
+  rw("wheelCanvas").style.transform = `rotate(${wheelRot}deg)`;
+  setTimeout(done, 5300);
+}
+function showRewardDone(amount, already) {
+  rw("rwChoose").style.display = "none"; rw("rwWheel").style.display = "none"; rw("rwDone").style.display = "block";
+  rw("rwTitle").textContent = already ? "You already redeemed! 🎁" : "Congratulations! 🎉";
+  rw("rwFinalAmt").textContent = inr(amount);
+  rw("rwFinalDesc").innerHTML = `Hey, you won this voucher of <b>${inr(amount)}</b>! 🎉<br>Within 4–5 hours you will get this amount directly in your account.<br><b>Congratulations again on your wedding, Ankit Bhaiya &amp; Sayani Di! 💕</b>`;
+}
+function finishReward(amount) {
+  try { localStorage.setItem("sq_reward", String(amount)); } catch (e) {}
+  showRewardDone(amount, false);
+}
+function openReward() {
+  const prev = LOCK_AFTER_REDEEM && (() => { try { return localStorage.getItem("sq_reward"); } catch (e) { return null; } })();
+  if (prev) { showRewardDone(+prev, true); }
+  else {
+    spinRound = 0;
+    rw("rwTitle").textContent = "All 3 Levels Complete!";
+    rw("rwChoose").style.display = "block"; rw("rwWheel").style.display = "none"; rw("rwDone").style.display = "none";
+    rw("rwAfter1").style.display = "none"; rw("rwSpinBtn").disabled = false;
+    rw("rwWheelMsg").textContent = "Tap SPIN and let destiny decide! 🎲";
+  }
+  winOverlay.classList.add("show");
+}
+drawWheel();
+rw("rwTake").onclick = () => {
+  notifyMe("🎁 Wedding Gift: ₹3,000 redeemed (no spin)", "Hey, listen! Ankit redeemed the prize of ₹3,000 and he didn't spin the wheel.");
+  finishReward(3000);
 };
-document.getElementById("voucherTitle").textContent = VOUCHER.title;
-document.getElementById("voucherCode").textContent = VOUCHER.code;
-document.getElementById("voucherDesc").textContent = VOUCHER.description;
+rw("rwSpinChoice").onclick = () => {
+  rw("rwChoose").style.display = "none"; rw("rwWheel").style.display = "block";
+  rw("rwTitle").textContent = "Spin the Wheel!";
+};
+rw("rwSpinBtn").onclick = () => {
+  if (rw("rwSpinBtn").disabled) return;
+  rw("rwSpinBtn").disabled = true;
+  const round = spinRound, idx = luckySlot(round);
+  rw("rwWheelMsg").textContent = round ? "Last spin… fingers crossed! 🤞" : "Spinning… 🎡";
+  spinWheelTo(idx, () => {
+    const amt = WHEEL[idx];
+    if (round === 0) {
+      firstSpin = amt;
+      rw("rwWheelMsg").innerHTML = `🎉 You landed on <b>${inr(amt)}</b>! Redeem it, or spin one last time?`;
+      rw("rwAmt1").textContent = inr(amt);
+      rw("rwAfter1").style.display = "grid";
+    } else {
+      rw("rwWheelMsg").innerHTML = `🎉 Final spin: <b>${inr(amt)}</b>!`;
+      notifyMe(`🎡 Wedding Gift: 2nd spin → ${inr(amt)}`, `Hey, listen! They spun the wheel the second time and this is the amount they get: ${inr(amt)}. (First spin was ${inr(firstSpin)}.)`);
+      setTimeout(() => finishReward(amt), 1800);
+    }
+  });
+};
+rw("rwRedeem1").onclick = () => {
+  notifyMe(`🎡 Wedding Gift: redeemed ${inr(firstSpin)} after 1st spin`, `Hey, listen! He spun the wheel for the first time, landed on ${inr(firstSpin)}, and chose to redeem it (no second spin).`);
+  finishReward(firstSpin);
+};
+rw("rwSpinAgain").onclick = () => {
+  spinRound = 1;
+  rw("rwAfter1").style.display = "none";
+  rw("rwWheelMsg").textContent = "One last spin — tap SPIN! 🍀";
+  rw("rwSpinBtn").disabled = false;
+};
 
 /* =========================================================
    LEVELS (900 x 540 arena)
@@ -683,7 +844,7 @@ document.getElementById("cutsceneNextBtn").onclick = () => {
 };
 document.getElementById("claimCouponBtn").onclick = () => {
   document.getElementById("homeBar").style.display = "none";
-  winOverlay.classList.add("show");
+  openReward();
 };
 document.getElementById("musicBtn").onclick = () => {
   musicMuted = !musicMuted;
@@ -695,15 +856,6 @@ document.getElementById("playAgainBtn").onclick = () => {
   winOverlay.classList.remove("show");
   loadLevel(0);
   paused = false;
-};
-document.getElementById("copyBtn").onclick = async () => {
-  const msg = document.getElementById("copyMsg");
-  try {
-    await navigator.clipboard.writeText(VOUCHER.code);
-    msg.textContent = "Coupon code copied! 🎁";
-  } catch {
-    msg.textContent = `Code: ${VOUCHER.code}`;
-  }
 };
 
 function rectsOverlap(a, b) {
@@ -1054,7 +1206,7 @@ function update() {
       document.getElementById("clearDesc").textContent = L.clearText;
       clearOverlay.classList.add("show");
     } else {
-      winOverlay.classList.add("show");
+      openReward();
     }
   }
 }
