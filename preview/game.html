@@ -1127,7 +1127,7 @@ function update() {
   if (!state) return;
   if (state.cutscene) {
     state.cutscene.timer++;
-    if (state.cutscene.timer === 315) {
+    if (state.cutscene.timer === 380) {
       document.getElementById("cutsceneBar").style.display = "flex";
     }
     return;
@@ -1377,14 +1377,22 @@ function drawHuman(o) {
   ctx.moveTo(shX - sw, shY + 1);
   ctx.quadraticCurveTo(shX, shY - 2, shX + sw, shY + 1);              // shoulders
   if (o.bellyBulge) {
-    // Slim chest at top, big bloated belly sticking out below
-    ctx.bezierCurveTo(shX + sw * 1.1, shY * 0.65, hw + o.bellyBulge, shY * 0.25, hw, 0);
+    // Slim chest at top, then a round, curved bloated belly sticking out below
+    const b = o.bellyBulge;
+    ctx.lineTo(shX + sw * 0.95, shY * 0.64);
+    ctx.bezierCurveTo(shX + sw + b * 0.95, shY * 0.64, hw + b * 1.05, shY * 0.04, hw, 1);
   } else {
     ctx.quadraticCurveTo(shX + sw * (bulk > 1.2 ? 1.9 : 1.15), shY * 0.45, hw, 0); // chest / belly (front)
   }
   ctx.lineTo(-hw, 0);
   ctx.quadraticCurveTo(-sw * 1.05, shY * 0.5, shX - sw, shY + 1);       // back
   ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (o.bellyBulge) { // curved highlight + under-belly crease so the round belly reads clearly
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(hw + o.bellyBulge * 0.28, shY * 0.30, o.bellyBulge * 0.34, -1.0, 0.75); ctx.stroke();
+    ctx.restore();
+  }
 
   const kneeY = Math.max(LF.ky, LB.ky);
   if (o.coat) { // sherwani / long coat down to the knees
@@ -1406,6 +1414,12 @@ function drawHuman(o) {
     ctx.quadraticCurveTo(r + 2, fy * 0.6, r, fy); ctx.lineTo(l, fy);
     ctx.quadraticCurveTo(l - 1, fy * 0.5, -hw * 1.1, -2);
     ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (o.bellyBulge) { // curved highlight + under-belly crease so the round belly reads clearly
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(hw + o.bellyBulge * 0.28, shY * 0.30, o.bellyBulge * 0.34, -1.0, 0.75); ctx.stroke();
+    ctx.restore();
+  }
     ctx.strokeStyle = "rgba(0,0,0,.18)"; ctx.lineWidth = 0.8;
     for (let k = 1; k < 4; k++) { const px = -hw + k * (hw * 0.6); ctx.beginPath(); ctx.moveTo(px, 2); ctx.lineTo(px + (k - 2) * 2, fy - 3); ctx.stroke(); }
     ctx.fillStyle = o.trim || "#e8b54a"; ctx.fillRect(l, fy - 3.5, r - l, 3); // zari border
@@ -1670,6 +1684,12 @@ function drawFrontHuman(o) {
   ctx.lineTo(o.x - hw, hipY + 1);
   ctx.quadraticCurveTo(o.x - sw - belly, (shY + hipY) / 2 + 3, o.x - sw, shY + 2);
   ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (o.bellyBulge) { // curved highlight + under-belly crease so the round belly reads clearly
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(hw + o.bellyBulge * 0.28, shY * 0.30, o.bellyBulge * 0.34, -1.0, 0.75); ctx.stroke();
+    ctx.restore();
+  }
   if (o.coat && !sitting) { // sherwani panels down to the knees
     const ky = (hipY + o.y) / 2 + 2;
     ctx.fillStyle = tg;
@@ -1690,6 +1710,12 @@ function drawFrontHuman(o) {
     ctx.quadraticCurveTo(o.x + w1 + 2, (hipY + fy) / 2, o.x + w1, fy); ctx.lineTo(o.x - w1, fy);
     ctx.quadraticCurveTo(o.x - w1 - 2, (hipY + fy) / 2, o.x - w0, hipY - 1);
     ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (o.bellyBulge) { // curved highlight + under-belly crease so the round belly reads clearly
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(hw + o.bellyBulge * 0.28, shY * 0.30, o.bellyBulge * 0.34, -1.0, 0.75); ctx.stroke();
+    ctx.restore();
+  }
     ctx.strokeStyle = "rgba(0,0,0,.2)"; ctx.lineWidth = 0.8;
     for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(o.x + k * hw * 0.45, hipY + 3); ctx.lineTo(o.x + k * w1 * 0.5, fy - 2); ctx.stroke(); }
     ctx.fillStyle = o.trim || "#e8b54a"; ctx.fillRect(o.x - w1, fy - 3, w1 * 2, 3);
@@ -2201,44 +2227,7 @@ function drawSangeetLounge(t) {
   }
 
   // ---- 7. Crystal: fluffy white cat curled up & napping
-  {
-    const cx = 712, cy = floorY - 7 + (SG ? -Math.abs(Math.sin(t * 0.012)) * 4 : 0);
-    const breathe = Math.sin(t * 0.004) * 0.6;
-    ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(cx, floorY + 1, 22, 3.5, 0, 0, Math.PI * 2); ctx.fill();
-    const fur = ctx.createRadialGradient(cx - 4, cy - 5, 2, cx, cy, 20);
-    fur.addColorStop(0, "#ffffff"); fur.addColorStop(1, "#d6dbe3");
-    ctx.fillStyle = fur;
-    // fluffy body (scalloped outline)
-    ctx.beginPath();
-    for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.35) {
-      const rr = 1 + (Math.round(a / 0.35) % 2) * 0.06;
-      ctx.lineTo(cx + Math.cos(a) * 19 * rr, cy + Math.sin(a) * (9 + breathe) * rr);
-    }
-    ctx.closePath(); ctx.fill();
-    // tail curled around the front
-    ctx.strokeStyle = "#eef1f5"; ctx.lineWidth = 5; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(cx + 16, cy + 2); ctx.quadraticCurveTo(cx + 10 + Math.sin(t * 0.003) * 2, cy + 11, cx - 6, cy + 8); ctx.stroke();
-    // head resting on paws
-    ctx.fillStyle = fur;
-    ctx.beginPath(); ctx.ellipse(cx - 15, cy - 3, 8.5, 7.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(cx - 22, cy - 7); ctx.lineTo(cx - 20, cy - 15); ctx.lineTo(cx - 16, cy - 9); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(cx - 14, cy - 9); ctx.lineTo(cx - 10, cy - 15); ctx.lineTo(cx - 9, cy - 6); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#fbb6c4";
-    ctx.beginPath(); ctx.moveTo(cx - 20.8, cy - 8.5); ctx.lineTo(cx - 19.8, cy - 12.5); ctx.lineTo(cx - 17.5, cy - 9.2); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(cx - 13, cy - 9); ctx.lineTo(cx - 10.6, cy - 12.6); ctx.lineTo(cx - 10.2, cy - 7.5); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#f8fafc"; ctx.beginPath(); ctx.ellipse(cx - 18, cy + 4, 4, 2.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx - 11, cy + 4.5, 4, 2.5, 0, 0, Math.PI * 2); ctx.fill();
-    if (SG) drawKalaChasma(cx - 15, cy - 4, 13);
-    else {
-      ctx.strokeStyle = "#475569"; ctx.lineWidth = 0.9;
-      ctx.beginPath(); ctx.arc(cx - 18, cy - 4, 1.6, 0.2, Math.PI - 0.2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(cx - 12, cy - 4, 1.6, 0.2, Math.PI - 0.2); ctx.stroke();
-    }
-    ctx.fillStyle = "#f472b6"; ctx.beginPath(); ctx.arc(cx - 15, cy - 1, 1.1, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "rgba(100,116,139,.7)"; ctx.lineWidth = 0.5;
-    for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx - 15 + d * 2, cy - 0.5); ctx.lineTo(cx - 15 + d * 9, cy - 1.5); ctx.stroke(); }
-    if (!SG) { ctx.save(); ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 0.003); ctx.fillStyle = "#e2e8f0"; ctx.font = "italic 9px Georgia"; ctx.fillText("z", cx - 26, cy - 16); ctx.font = "italic 7px Georgia"; ctx.fillText("z", cx - 30, cy - 22); ctx.restore(); }
-    nameTag("Crystal", cx - 2, cy - 22);
-  }
+  drawCrystalCat(712, floorY, t, SG, true);
 
   // ---- 7b. Arman (sideways): slim & fit everywhere, with a big bloated belly
   {
@@ -2289,6 +2278,50 @@ function drawSangeetLounge(t) {
   ctx.restore();
 }
 
+function drawCrystalCat(cx, floorY, t, awake, sleepZ) {
+  ctx.save();
+  const cy = floorY - 7 + (awake ? -Math.abs(Math.sin(t * 0.012)) * 4 : 0);
+  const breathe = Math.sin(t * 0.004) * 0.6;
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(cx, floorY + 1, 22, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+  const fur = ctx.createRadialGradient(cx - 4, cy - 5, 2, cx, cy, 20);
+  fur.addColorStop(0, "#ffffff"); fur.addColorStop(1, "#d6dbe3");
+  ctx.fillStyle = fur;
+  // fluffy body (scalloped outline)
+  ctx.beginPath();
+  for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.35) {
+    const rr = 1 + (Math.round(a / 0.35) % 2) * 0.06;
+    ctx.lineTo(cx + Math.cos(a) * 19 * rr, cy + Math.sin(a) * (9 + breathe) * rr);
+  }
+  ctx.closePath(); ctx.fill();
+  // tail curled around the front
+  ctx.strokeStyle = "#eef1f5"; ctx.lineWidth = 5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(cx + 16, cy + 2); ctx.quadraticCurveTo(cx + 10 + Math.sin(t * 0.003) * 2, cy + 11, cx - 6, cy + 8); ctx.stroke();
+  // head resting on paws
+  ctx.fillStyle = fur;
+  ctx.beginPath(); ctx.ellipse(cx - 15, cy - 3, 8.5, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cx - 22, cy - 7); ctx.lineTo(cx - 20, cy - 15); ctx.lineTo(cx - 16, cy - 9); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cx - 14, cy - 9); ctx.lineTo(cx - 10, cy - 15); ctx.lineTo(cx - 9, cy - 6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#fbb6c4";
+  ctx.beginPath(); ctx.moveTo(cx - 20.8, cy - 8.5); ctx.lineTo(cx - 19.8, cy - 12.5); ctx.lineTo(cx - 17.5, cy - 9.2); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cx - 13, cy - 9); ctx.lineTo(cx - 10.6, cy - 12.6); ctx.lineTo(cx - 10.2, cy - 7.5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#f8fafc"; ctx.beginPath(); ctx.ellipse(cx - 18, cy + 4, 4, 2.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx - 11, cy + 4.5, 4, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+  if (awake) drawKalaChasma(cx - 15, cy - 4, 13);
+  else {
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.arc(cx - 18, cy - 4, 1.6, 0.2, Math.PI - 0.2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx - 12, cy - 4, 1.6, 0.2, Math.PI - 0.2); ctx.stroke();
+  }
+  ctx.fillStyle = "#f472b6"; ctx.beginPath(); ctx.arc(cx - 15, cy - 1, 1.1, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "rgba(100,116,139,.7)"; ctx.lineWidth = 0.5;
+  for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx - 15 + d * 2, cy - 0.5); ctx.lineTo(cx - 15 + d * 9, cy - 1.5); ctx.stroke(); }
+  if (!awake && sleepZ) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 0.003); ctx.fillStyle = "#e2e8f0"; ctx.font = "italic 9px Georgia"; ctx.fillText("z", cx - 26, cy - 16); ctx.font = "italic 7px Georgia"; ctx.fillText("z", cx - 30, cy - 22); }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "rgba(251,243,228,.9)"; ctx.font = "bold 9px Georgia, serif"; ctx.textAlign = "center";
+  ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 3;
+  ctx.fillText("Crystal", cx - 2, cy - 22);
+  ctx.restore();
+}
+
 function drawPokeball(x, y, r = 9) {
   ctx.save();
   ctx.translate(x, y);
@@ -2301,6 +2334,29 @@ function drawPokeball(x, y, r = 9) {
   ctx.strokeStyle = "#111827"; ctx.lineWidth = 1.8;
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+function drawMasterball(x, y, r = 9) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.shadowColor = "rgba(192,132,252,.8)"; ctx.shadowBlur = 9;
+  ctx.fillStyle = "#7c3aed";
+  ctx.beginPath(); ctx.arc(0, 0, r, Math.PI, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#f8fafc";
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  // two pink Master Ball bumps on top
+  ctx.fillStyle = "#ec4899";
+  ctx.beginPath(); ctx.arc(-r * 0.45, -r * 0.42, r * 0.24, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(r * 0.45, -r * 0.42, r * 0.24, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#111827"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.font = `bold ${Math.round(r * 0.65)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("M", 0, -r * 0.45);
   ctx.fillStyle = "#fff";
   ctx.beginPath(); ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.restore();
@@ -2334,14 +2390,14 @@ function drawCutsceneOverlay(t) {
     state.fire.y = 105; state.water.y = 105;
     state.fire.vx = 0; state.water.vx = 0;
     state.fire.facing = 1; state.water.facing = -1;
-    if (ct >= 210 && ct < 265) {
+    if (ct >= 265 && ct < 320) {
       // Ankit kneels & reaches out his hand with the ring; Sayani extends her hand!
       state.fire.x = 414; state.water.x = 462;
       state.fire.customPose = { hipF: 1.25, kneeF: 1.4, hipB: -0.95, kneeB: 1.5, shF: 1.48, elF: 0.08, shB: -0.2, elB: 0.3, lean: 0.14, bob: 2 };
       state.water.customPose = { hipF: 0.06, kneeF: 0.08, hipB: -0.06, kneeB: 0.1, shF: 1.15, elF: 0.12, shB: -0.1, elB: 0.3, lean: 0.04, bob: 0 };
-    } else if (ct >= 265) {
+    } else if (ct >= 320) {
       // Both stand close & lean in for a kiss!
-      const kissU = Math.min(1, (ct - 265) / 22);
+      const kissU = Math.min(1, (ct - 320) / 22);
       state.fire.x = lerp(414, 424, kissU);
       state.water.x = lerp(462, 444, kissU);
       state.fire.customPose = { hipF: 0.06, kneeF: 0.08, hipB: -0.06, kneeB: 0.1, shF: 0.9, elF: 0.7, shB: 0.2, elB: 0.3, lean: 0.16 * kissU, bob: 0 };
@@ -2351,7 +2407,7 @@ function drawCutsceneOverlay(t) {
     }
   }
 
-  // Poké Ball #1 thrown (frames 45..85) -> Pritish pops out wearing black sunglasses (85+)
+  // Poké Ball #1 thrown by Bhaiya (frames 45..85) -> Pritish pops out wearing black sunglasses (85+)
   if (ct >= 45 && ct < 85) {
     const u = (ct - 45) / 40;
     drawPokeball(lerp(428, 380, u), lerp(128, 146, u) - Math.sin(u * Math.PI) * 32, 8);
@@ -2363,7 +2419,8 @@ function drawCutsceneOverlay(t) {
   }
   if (ct >= 85) {
     const popY = ct < 105 ? 155 - Math.sin(((ct - 85) / 20) * Math.PI) * 18 : 155;
-    const dancing = ct >= 315;
+    const dancing = ct >= 380;
+    const throwing = ct >= 108 && ct < 126;
     const b = Math.sin(t * 0.014);
     const pr = drawFrontHuman({
       x: 380, y: popY, h: 44, skin: "#cf966f", top: "#6d28d9", bottom: "#1f2937", shoes: "#111", shortSleeve: true,
@@ -2371,33 +2428,50 @@ function drawCutsceneOverlay(t) {
       head: (hx, hy, hr) => frontHead(hx, hy, hr, { skin: "#cf966f", hair: "#120c0a", sunglasses: true, mouth: "smile" }),
       hands: (hd, B) => dancing
         ? { L: { x: hd.x - 15, y: B.shY - 12 - b * 5 }, R: { x: hd.x + 15, y: B.shY - 12 + b * 5 } }
-        : { L: { x: 380 - B.sw - 3, y: B.hipY + 3 }, R: { x: 380 + B.sw + 3, y: B.hipY + 3 } },
+        : throwing
+          ? { L: { x: 380 - B.sw - 3, y: B.hipY + 3 }, R: { x: 394, y: B.shY - 14 } }
+          : { L: { x: 380 - B.sw - 3, y: B.hipY + 3 }, R: { x: 380 + B.sw + 3, y: B.hipY + 3 } },
     });
     ctx.save(); ctx.fillStyle = "#fde68a"; ctx.font = "bold 10px Georgia, serif"; ctx.textAlign = "center";
     ctx.fillText("Pritish", 380, pr.head.y - pr.head.r - 8); ctx.restore();
   }
 
-  // Poké Ball #2 thrown (frames 140..180) -> Wedding Ring (180..210) -> Put on Bride's hand (210..265)
-  if (ct >= 140 && ct < 180) {
-    const u = (ct - 140) / 40;
+  // Master Ball thrown by Pritish (frames 108..148) -> Crystal pops out (148+)
+  if (ct >= 108 && ct < 148) {
+    const u = (ct - 108) / 40;
+    drawMasterball(lerp(390, 502, u), lerp(128, 146, u) - Math.sin(u * Math.PI) * 42, 8.5);
+  }
+  if (ct >= 143 && ct < 163) {
+    const u = (ct - 143) / 20;
+    ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = "#d8b4fe";
+    ctx.beginPath(); ctx.arc(502, 142, 8 + u * 26, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  if (ct >= 148) {
+    const popY = ct < 168 ? 155 - Math.sin(((ct - 148) / 20) * Math.PI) * 16 : 155;
+    drawCrystalCat(502, popY, t, ct >= 380, false);
+  }
+
+  // Poké Ball #2 thrown by Bhaiya (frames 195..235) -> Wedding Ring (235..265) -> Put on Bride's hand (265..320)
+  if (ct >= 195 && ct < 235) {
+    const u = (ct - 195) / 40;
     drawPokeball(lerp(428, 444, u), lerp(128, 146, u) - Math.sin(u * Math.PI) * 28, 8);
   }
-  if (ct >= 175 && ct < 195) {
-    const u = (ct - 175) / 20;
+  if (ct >= 230 && ct < 250) {
+    const u = (ct - 230) / 20;
     ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = "#fef08a";
     ctx.beginPath(); ctx.arc(444, 140, 8 + u * 24, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
   const fh = state.fire._handF || { x: 438, y: 136 };
   const wh = state.water._handF || { x: 454, y: 132 };
-  if (ct >= 180 && ct < 210) {
-    const u = (ct - 180) / 30;
+  if (ct >= 235 && ct < 265) {
+    const u = (ct - 235) / 30;
     drawRingIcon(lerp(444, fh.x, u), lerp(142, fh.y, u) - Math.sin(u * Math.PI) * 14, 1);
-  } else if (ct >= 210 && ct < 265) {
-    const u = Math.min(1, (ct - 210) / 35);
+  } else if (ct >= 265 && ct < 320) {
+    const u = Math.min(1, (ct - 265) / 35);
     const rx = lerp(fh.x, wh.x, u), ry = lerp(fh.y, wh.y, u);
     drawRingIcon(rx, ry, 0.95);
-    if (ct >= 245) {
-      const sp = (ct - 245) / 20;
+    if (ct >= 300) {
+      const sp = (ct - 300) / 20;
       ctx.save(); ctx.globalAlpha = 1 - sp; ctx.fillStyle = "#fef08a";
       for (let k = 0; k < 6; k++) {
         const a = (k / 6) * Math.PI * 2;
@@ -2405,14 +2479,14 @@ function drawCutsceneOverlay(t) {
       }
       ctx.restore();
     }
-  } else if (ct >= 265) {
+  } else if (ct >= 320) {
     drawRingIcon(wh.x, wh.y, 0.65);
   }
 
-  // Kiss hearts (frames 275+)
-  if (ct >= 275) {
+  // Kiss hearts (frames 330+)
+  if (ct >= 330) {
     for (let k = 0; k < 5; k++) {
-      const pr = ((ct - 275) * 0.015 + k * 0.2) % 1;
+      const pr = ((ct - 330) * 0.015 + k * 0.2) % 1;
       const hx = 447 + Math.sin(pr * 6 + k) * 14;
       const hy = 104 - pr * 48;
       ctx.save(); ctx.globalAlpha = 1 - pr; ctx.font = "14px sans-serif"; ctx.textAlign = "center";
@@ -2445,6 +2519,12 @@ function drawScorpio(c, t) {
   ctx.lineTo(x + w - 8, y + 4); // boxy SUV roof
   ctx.lineTo(x + w - 4, y + h - 10);
   ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (o.bellyBulge) { // curved highlight + under-belly crease so the round belly reads clearly
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(hw + o.bellyBulge * 0.28, shY * 0.30, o.bellyBulge * 0.34, -1.0, 0.75); ctx.stroke();
+    ctx.restore();
+  }
 
   // Roof rails & front grille
   ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
