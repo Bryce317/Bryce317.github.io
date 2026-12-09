@@ -140,6 +140,7 @@
   .vow:nth-child(even) .vow-photo { order: 3; }
   .vow:nth-child(even) .vow-text { order: 1; text-align: right; }
   .vow-photo { overflow: hidden; border-radius: 200px 200px 6px 6px; border: 2px solid var(--gold); box-shadow: 0 20px 60px rgba(0,0,0,.5); aspect-ratio: 4/5; }
+  .vow-photo.wide { aspect-ratio: 3/2; border-radius: 36px 36px 6px 6px; }
   .vow-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s ease; }
   .vow:hover .vow-photo img { transform: scale(1.07); }
   .diya { order: 2; justify-self: center; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--deep); border: 2px solid rgba(217,164,65,.4); font-size: 1.1rem; color: var(--gold); position: relative; z-index: 2; transition: all .6s; }
@@ -368,14 +369,14 @@ const VOWS = [
   ["Sampradan & Yagna · সম্প্রদান", "Hands joined before the sacred fire with elders' blessings all around.", "album-yagna"],
   ["Saptapadi · সপ্তপদী", "Seven sacred steps together — promising friendship, strength, and a lifetime side by side.", "photo-03"],
   ["Sindoor Daan · সিঁদুর দান", "A touch of crimson sindoor, sealing a bond as timeless as the red Benarasi.", "album-close"],
-  ["Ashirbad · আশীর্বাদ", "Surrounded by family, laughter, and love — their forever begins right here.", "album-group-reception"],
+  ["Ashirbad · আশীর্বাদ", "Surrounded by family, laughter, and love — their forever begins right here.", "album-ashirbad", true],
 ];
 const vowList = document.getElementById("vowList");
-VOWS.forEach(([h, p, img], i) => {
+VOWS.forEach(([h, p, img, wide], i) => {
   const el = document.createElement("div");
   el.className = "vow reveal";
   el.innerHTML = `
-    <div class="vow-photo"><img src="images/${img}-sm.jpg" data-full="images/${img}.jpg" alt="${h}" loading="lazy"></div>
+    <div class="vow-photo${wide ? " wide" : ""}"><img src="images/${img}-sm.jpg" data-full="images/${img}.jpg" alt="${h}" loading="lazy"></div>
     <div class="diya">${i + 1}</div>
     <div class="vow-text"><div class="num">Ritual ${["one","two","three","four","five","six","seven"][i]}</div><h3>${h}</h3><p>${p}</p></div>`;
   vowList.appendChild(el);
@@ -397,7 +398,6 @@ const ALBUM_PHOTOS = [
   ["album-entry", "Sparkling entry"],
   ["album-yagna", "The sacred fire"],
   ["album-stage", "Shubho Bibaho"],
-  ["photo-06", "Mandap selfie"],
   ["album-group-reception", "All of us together"],
   ["album-drapes2", "Hand in hand"],
   ["album-close", "Forever"],
