@@ -1127,7 +1127,7 @@ function update() {
   if (!state) return;
   if (state.cutscene) {
     state.cutscene.timer++;
-    if (state.cutscene.timer === 380) {
+    if (state.cutscene.timer === 480) {
       document.getElementById("cutsceneBar").style.display = "flex";
     }
     return;
@@ -1376,17 +1376,32 @@ function drawHuman(o) {
   ctx.beginPath();
   ctx.moveTo(shX - sw, shY + 1);
   ctx.quadraticCurveTo(shX, shY - 2, shX + sw, shY + 1);              // shoulders
-  if (o.bellyBulge) {
-    // Slim upper chest, then a smooth natural potbelly curve down to the waist
-    const b = o.bellyBulge;
-    ctx.quadraticCurveTo(shX + sw * 0.95, shY * 0.60, shX + sw * 0.95, shY * 0.54);
-    ctx.bezierCurveTo(shX + sw + b * 0.85, shY * 0.48, hw + b * 0.95, shY * 0.04, hw + 1.5, 1);
-  } else {
-    ctx.quadraticCurveTo(shX + sw * (bulk > 1.2 ? 1.9 : 1.15), shY * 0.45, hw, 0); // chest / belly (front)
-  }
+  ctx.quadraticCurveTo(shX + sw * (bulk > 1.2 ? 1.9 : 1.15), shY * 0.45, hw, 0); // chest / belly (front)
   ctx.lineTo(-hw, 0);
   ctx.quadraticCurveTo(-sw * 1.05, shY * 0.5, shX - sw, shY + 1);       // back
   ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (o.bellyBulge) {
+    // Round pot-belly: a soft, shaded ball sitting on the lower front of the torso
+    const b = o.bellyBulge;
+    const rx = b * 0.6 + hw * 0.3, ry = Math.min(rx * 0.95, -shY * 0.48);
+    const bx = hw * 0.3 + b * 0.4, by = shY * 0.3;
+    // smooth chest -> belly transition so the belly grows out of the torso (no notch)
+    ctx.fillStyle = o.top;
+    ctx.beginPath(); ctx.moveTo(shX - sw * 0.2, shY + 2); ctx.lineTo(shX + sw * 0.95, shY + 2);
+    ctx.quadraticCurveTo(shX + sw * 1.1, by - ry * 0.95, bx + rx * 0.4, by - ry * 0.92);
+    ctx.lineTo(bx, by); ctx.lineTo(shX - sw * 0.2, by); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(shX + sw * 0.95, shY + 2); ctx.quadraticCurveTo(shX + sw * 1.1, by - ry * 0.95, bx + rx * 0.4, by - ry * 0.92); ctx.stroke();
+    const bg = ctx.createRadialGradient(bx + rx * 0.25, by - ry * 0.35, rx * 0.1, bx, by, rx * 1.1);
+    bg.addColorStop(0, shade(o.top, 0.2)); bg.addColorStop(0.55, o.top); bg.addColorStop(1, shade(o.top, -0.3));
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.ellipse(bx, by, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(bx, by, rx, ry, 0, -Math.PI * 0.36, Math.PI * 0.62); ctx.stroke(); // outline only on the front curve
+    ctx.strokeStyle = "rgba(0,0,0,.28)"; ctx.lineWidth = 1.6;                                    // soft under-belly shadow
+    ctx.beginPath(); ctx.ellipse(bx, by, rx * 0.92, ry * 0.92, 0, Math.PI * 0.12, Math.PI * 0.7); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.55)";                                                      // shirt buttons following the curve
+    for (const a of [-0.55, 0.05, 0.6]) { ctx.beginPath(); ctx.arc(bx + Math.cos(a) * rx * 0.72, by + Math.sin(a) * ry * 0.72, 0.8, 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = "rgba(15,4,6,.5)"; ctx.lineWidth = 1;
+  }
 
   const kneeY = Math.max(LF.ky, LB.ky);
   if (o.coat) { // sherwani / long coat down to the knees
@@ -2210,7 +2225,7 @@ function drawSangeetLounge(t) {
     shadowAt(774, 12);
     const pose = SG ? dancePose(700) : { ...idle(700), shF: -0.1, elF: 0.2, shB: 0.06, elB: 0.15 };
     const r = drawHuman({
-      x: 774, y: floorY, h: 63, facing: -1, pose, bulk: 0.85, bellyBulge: 14, skin: "#d29a74",
+      x: 774, y: floorY, h: 63, facing: -1, pose, bulk: 0.85, bellyBulge: 16, skin: "#d29a74",
       top: "#0284c7", bottom: "#1e293b", shoes: "#111", shortSleeve: true,
       head: (hx, hy, hr) => npcHead(hx, hy, hr, { skin: "#d29a74", hair: "#16100c", style: "short", sunglasses: SG }),
     });
@@ -2366,14 +2381,14 @@ function drawCutsceneOverlay(t) {
     state.fire.y = 105; state.water.y = 105;
     state.fire.vx = 0; state.water.vx = 0;
     state.fire.facing = 1; state.water.facing = -1;
-    if (ct >= 265 && ct < 320) {
+    if (ct >= 360 && ct < 420) {
       // Ankit kneels & reaches out his hand with the ring; Sayani extends her hand!
       state.fire.x = 414; state.water.x = 462;
       state.fire.customPose = { hipF: 1.25, kneeF: 1.4, hipB: -0.95, kneeB: 1.5, shF: 1.48, elF: 0.08, shB: -0.2, elB: 0.3, lean: 0.14, bob: 2 };
       state.water.customPose = { hipF: 0.06, kneeF: 0.08, hipB: -0.06, kneeB: 0.1, shF: 1.15, elF: 0.12, shB: -0.1, elB: 0.3, lean: 0.04, bob: 0 };
-    } else if (ct >= 320) {
+    } else if (ct >= 420) {
       // Both stand close & lean in for a kiss!
-      const kissU = Math.min(1, (ct - 320) / 22);
+      const kissU = Math.min(1, (ct - 420) / 22);
       state.fire.x = lerp(414, 424, kissU);
       state.water.x = lerp(462, 444, kissU);
       state.fire.customPose = { hipF: 0.06, kneeF: 0.08, hipB: -0.06, kneeB: 0.1, shF: 0.9, elF: 0.7, shB: 0.2, elB: 0.3, lean: 0.16 * kissU, bob: 0 };
@@ -2383,20 +2398,21 @@ function drawCutsceneOverlay(t) {
     }
   }
 
-  // Poké Ball #1 thrown by Bhaiya (frames 45..85) -> Pritish pops out wearing black sunglasses (85+)
-  if (ct >= 45 && ct < 85) {
-    const u = (ct - 45) / 40;
+  // Slower throws (60 frames each) with a pause between every ball
+  // Poké Ball #1 thrown by Bhaiya (frames 45..105) -> Pritish pops out wearing black sunglasses (105+)
+  if (ct >= 45 && ct < 105) {
+    const u = (ct - 45) / 60;
     drawPokeball(lerp(428, 380, u), lerp(128, 146, u) - Math.sin(u * Math.PI) * 32, 8);
   }
-  if (ct >= 80 && ct < 100) {
-    const u = (ct - 80) / 20;
+  if (ct >= 100 && ct < 120) {
+    const u = (ct - 100) / 20;
     ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = "#fde68a";
     ctx.beginPath(); ctx.arc(380, 140, 8 + u * 26, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
-  if (ct >= 85) {
-    const popY = ct < 105 ? 155 - Math.sin(((ct - 85) / 20) * Math.PI) * 18 : 155;
-    const dancing = ct >= 380;
-    const throwing = ct >= 108 && ct < 126;
+  if (ct >= 105) {
+    const popY = ct < 125 ? 155 - Math.sin(((ct - 105) / 20) * Math.PI) * 18 : 155;
+    const dancing = ct >= 480;
+    const throwing = ct >= 150 && ct < 172;
     const b = Math.sin(t * 0.014);
     const pr = drawFrontHuman({
       x: 380, y: popY, h: 44, skin: "#cf966f", top: "#6d28d9", bottom: "#1f2937", shoes: "#111", shortSleeve: true,
@@ -2412,42 +2428,42 @@ function drawCutsceneOverlay(t) {
     ctx.fillText("Pritish", 380, pr.head.y - pr.head.r - 8); ctx.restore();
   }
 
-  // Master Ball thrown by Pritish (frames 108..148) -> Crystal pops out (148+)
-  if (ct >= 108 && ct < 148) {
-    const u = (ct - 108) / 40;
+  // Master Ball thrown by Pritish (frames 150..210) -> Crystal pops out (210+)
+  if (ct >= 150 && ct < 210) {
+    const u = (ct - 150) / 60;
     drawMasterball(lerp(390, 502, u), lerp(128, 146, u) - Math.sin(u * Math.PI) * 42, 8.5);
   }
-  if (ct >= 143 && ct < 163) {
-    const u = (ct - 143) / 20;
+  if (ct >= 205 && ct < 225) {
+    const u = (ct - 205) / 20;
     ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = "#d8b4fe";
     ctx.beginPath(); ctx.arc(502, 142, 8 + u * 26, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
-  if (ct >= 148) {
-    const popY = ct < 168 ? 155 - Math.sin(((ct - 148) / 20) * Math.PI) * 16 : 155;
-    drawCrystalCat(502, popY, t, ct >= 380, false);
+  if (ct >= 210) {
+    const popY = ct < 230 ? 155 - Math.sin(((ct - 210) / 20) * Math.PI) * 16 : 155;
+    drawCrystalCat(502, popY, t, ct >= 480, false);
   }
 
-  // Poké Ball #2 thrown by Bhaiya (frames 195..235) -> Wedding Ring (235..265) -> Put on Bride's hand (265..320)
-  if (ct >= 195 && ct < 235) {
-    const u = (ct - 195) / 40;
+  // Poké Ball #2 thrown by Bhaiya (frames 265..325) -> Wedding Ring (325..360) -> Put on Bride's hand (360..420)
+  if (ct >= 265 && ct < 325) {
+    const u = (ct - 265) / 60;
     drawPokeball(lerp(428, 444, u), lerp(128, 146, u) - Math.sin(u * Math.PI) * 28, 8);
   }
-  if (ct >= 230 && ct < 250) {
-    const u = (ct - 230) / 20;
+  if (ct >= 320 && ct < 340) {
+    const u = (ct - 320) / 20;
     ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = "#fef08a";
     ctx.beginPath(); ctx.arc(444, 140, 8 + u * 24, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
   const fh = state.fire._handF || { x: 438, y: 136 };
   const wh = state.water._handF || { x: 454, y: 132 };
-  if (ct >= 235 && ct < 265) {
-    const u = (ct - 235) / 30;
+  if (ct >= 325 && ct < 360) {
+    const u = (ct - 325) / 35;
     drawRingIcon(lerp(444, fh.x, u), lerp(142, fh.y, u) - Math.sin(u * Math.PI) * 14, 1);
-  } else if (ct >= 265 && ct < 320) {
-    const u = Math.min(1, (ct - 265) / 35);
+  } else if (ct >= 360 && ct < 420) {
+    const u = Math.min(1, (ct - 360) / 35);
     const rx = lerp(fh.x, wh.x, u), ry = lerp(fh.y, wh.y, u);
     drawRingIcon(rx, ry, 0.95);
-    if (ct >= 300) {
-      const sp = (ct - 300) / 20;
+    if (ct >= 400) {
+      const sp = (ct - 400) / 20;
       ctx.save(); ctx.globalAlpha = 1 - sp; ctx.fillStyle = "#fef08a";
       for (let k = 0; k < 6; k++) {
         const a = (k / 6) * Math.PI * 2;
@@ -2455,14 +2471,14 @@ function drawCutsceneOverlay(t) {
       }
       ctx.restore();
     }
-  } else if (ct >= 320) {
+  } else if (ct >= 420) {
     drawRingIcon(wh.x, wh.y, 0.65);
   }
 
-  // Kiss hearts (frames 330+)
-  if (ct >= 330) {
+  // Kiss hearts (frames 430+)
+  if (ct >= 430) {
     for (let k = 0; k < 5; k++) {
-      const pr = ((ct - 330) * 0.015 + k * 0.2) % 1;
+      const pr = ((ct - 430) * 0.015 + k * 0.2) % 1;
       const hx = 447 + Math.sin(pr * 6 + k) * 14;
       const hy = 104 - pr * 48;
       ctx.save(); ctx.globalAlpha = 1 - pr; ctx.font = "14px sans-serif"; ctx.textAlign = "center";
