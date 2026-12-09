@@ -275,14 +275,12 @@
 
 <!-- Kala Chashma dance bar: sits BELOW the game so it never covers anyone -->
 <div id="danceBar" style="display:none; width:100%; max-width:920px; margin-top:.75rem;
-     background:rgba(34,3,10,.85); border:1.5px solid var(--gold); border-radius:12px; padding:.6rem .9rem;
+     background:rgba(34,3,10,.85); border:1.5px solid var(--gold); border-radius:12px; padding:.65rem 1rem;
      align-items:center; justify-content:space-between; gap:.8rem; flex-wrap:wrap;">
-  <div style="display:flex; align-items:center; gap:.8rem;">
-    <div id="songBox" style="width:192px; height:108px; border-radius:8px; overflow:hidden; background:#000; flex:none;"></div>
-    <div style="text-align:left;">
-      <div style="color:var(--gold-light); font-weight:700; font-size:1.05rem;">🕶️ Now playing: Kala Chashma</div>
-      <div style="font-size:.9rem; opacity:.85;">The whole gang is dancing! If the song doesn't start, tap ▶ on the video.</div>
-    </div>
+  <audio id="kalaAudio" src="kala_chasma_song.mp3" loop preload="auto"></audio>
+  <div style="text-align:left;">
+    <div style="color:var(--gold-light); font-weight:700; font-size:1.05rem;">🕶️ Now playing: Kala Chashma</div>
+    <div style="font-size:.9rem; opacity:.85;">Ankit Bhaiya, Sayani Di &amp; the whole gang are grooving!</div>
   </div>
   <div style="display:flex; gap:.5rem; align-items:center;">
     <button class="btn" id="musicBtn">🔊 Music On</button>
@@ -514,16 +512,13 @@ let audioCtx = null;
 const ankitFace = new Image(); ankitFace.src = "images/ankit-face.jpg";
 const sayaniFace = new Image(); sayaniFace.src = "images/sayani-face.jpg";
 
-/* Kala Chashma: plays the official song (Zee Music Company) via an embedded YouTube player.
-   Falls back to a simple dhol beat when offline. */
-const KALA_CHASHMA_VIDEO = "k4yXQkG2s1E";
+/* Kala Chashma: plays preview/kala_chasma_song.mp3 */
 function playKalaChasmaBeat() {
   if (musicMuted) return;
-  const box = document.getElementById("songBox");
-  if (navigator.onLine === false || !box) { synthBeat(); return; }
-  if (!box.innerHTML) {
-    box.innerHTML = `<iframe width="192" height="108" src="https://www.youtube.com/embed/${KALA_CHASHMA_VIDEO}?autoplay=1&rel=0&playsinline=1&modestbranding=1" title="Kala Chashma" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
-  }
+  const audio = document.getElementById("kalaAudio");
+  if (!audio) { synthBeat(); return; }
+  audio.currentTime = 0;
+  audio.play().catch(() => synthBeat());
 }
 function synthBeat() {
   if (musicMuted) return;
@@ -565,8 +560,8 @@ function synthBeat() {
 function stopKalaChasmaBeat() {
   clearInterval(musicTimer);
   musicTimer = null;
-  const box = document.getElementById("songBox");
-  if (box) box.innerHTML = "";
+  const audio = document.getElementById("kalaAudio");
+  if (audio) { audio.pause(); audio.currentTime = 0; }
 }
 
 function makePlayer(x, y, type) {
@@ -1605,16 +1600,20 @@ function drawSangeetLounge(t) {
     nameTag("Girish", gx, r.head.y - r.head.r - 14);
   }
 
-  // ---- 3. Jayesh: wearing Girish's exact outfit (copycat pose, glancing at Girish)
+  // ---- 3. Jayesh (front view): wearing Girish's exact outfit, glancing at Girish
   {
+    const b = Math.sin(t * 0.012);
     shadowAt(258, 11);
-    const pose = SG ? dancePose(420) : { ...idle(420), shF: -0.15, elF: 1.2, shB: 0.15, elB: 1.2 };
-    const r = drawHuman({
-      x: 258, y: floorY, h: 63, facing: -1, pose, skin: "#c98f68",
+    const r = drawFrontHuman({
+      x: 258, y: floorY, h: 63, skin: "#c98f68",
       top: "#0f766e", bottom: "#0f2a2a", shoes: "#111", coat: true, trim: "#e2b33c", buttons: "#facc15",
-      head: (hx, hy, hr) => npcHead(hx, hy, hr, { skin: "#c98f68", hair: "#16100c", style: "short", sunglasses: SG }),
+      bob: SG ? -Math.abs(b) * 3 : 0, kneeL: SG ? Math.max(0, b) : 0, kneeR: SG ? Math.max(0, -b) : 0,
+      head: (hx, hy, hr) => frontHead(hx, hy, hr, { skin: "#c98f68", hair: "#16100c", look: { x: -0.7, y: 0 }, sunglasses: SG }),
+      hands: (hd, B) => SG
+        ? { L: { x: hd.x - 19, y: B.shY - 15 - b * 5 }, R: { x: hd.x + 19, y: B.shY - 15 + b * 5 } }
+        : { L: { x: 258 - B.sw - 3, y: B.hipY + 4 }, R: { x: 258 + B.sw + 3, y: B.hipY + 4 } },
     });
-    nameTag("Jayesh", 258, r.head.y - r.headR - 8);
+    nameTag("Jayesh", 258, r.head.y - r.head.r - 9);
   }
 
   // ---- 4. Pritish (front view): short guy, happily grooving
@@ -1678,18 +1677,29 @@ function drawSangeetLounge(t) {
     const nod = SG ? 0 : Math.max(0, Math.sin(t * 0.016)) * 1.6;
     const b = Math.sin(t * 0.012);
     ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(cx + 18, floorY + 1, 40, 3, 0, 0, Math.PI * 2); ctx.fill();
-    // side table with a pint of beer
+    // side table with a whisky glass (amber whisky + ice cubes inside)
     const stx = cx + 34;
     ctx.fillStyle = "#4a240b"; ctx.fillRect(stx + 8, 632, 3, floorY - 632);
     ctx.fillStyle = "#8a4a1a"; ctx.beginPath(); ctx.ellipse(stx + 9.5, 632, 11, 3, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#4a240b"; ctx.beginPath(); ctx.ellipse(stx + 9.5, floorY - 1, 7, 2, 0, 0, Math.PI * 2); ctx.fill();
-    const glX = stx + 5, glY = 616;
-    const bg = ctx.createLinearGradient(glX, 0, glX + 9, 0);
-    bg.addColorStop(0, "#f2a516"); bg.addColorStop(0.5, "#ffc94a"); bg.addColorStop(1, "#d18a0e");
-    ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(glX, glY); ctx.lineTo(glX + 9, glY); ctx.lineTo(glX + 8, glY + 15); ctx.lineTo(glX + 1, glY + 15); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#fffdf5"; ctx.beginPath(); ctx.ellipse(glX + 4.5, glY, 5.2, 2.6, 0, 0, Math.PI * 2); ctx.fill(); // foam
-    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(glX + 1.5, glY + 3, 1, 10);
-    for (let k = 0; k < 3; k++) { const pr = ((t * 0.0012) + k * 0.33) % 1; ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.arc(glX + 3 + k * 1.6, glY + 14 - pr * 11, 0.6, 0, Math.PI * 2); ctx.fill(); }
+    const glX = stx + 3.5, glY = 619;
+    // crystal rocks glass outline & base
+    ctx.fillStyle = "rgba(226,242,255,.22)";
+    ctx.fillRect(glX, glY, 12, 12);
+    // amber whisky liquid inside
+    const wg = ctx.createLinearGradient(glX, glY + 4, glX, glY + 11);
+    wg.addColorStop(0, "#d97706"); wg.addColorStop(1, "#92400e");
+    ctx.fillStyle = wg;
+    ctx.fillRect(glX + 1, glY + 4.5, 10, 6.5);
+    // floating ice cubes inside the whisky
+    ctx.fillStyle = "rgba(224,242,254,.82)";
+    ctx.fillRect(glX + 2.2, glY + 3.8, 3.6, 3.4);
+    ctx.fillRect(glX + 6.4, glY + 4.6, 3.4, 3.2);
+    // glass rim, thick bottom & highlight
+    ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(glX, glY + 10.5, 12, 1.5);
+    ctx.strokeStyle = "rgba(255,255,255,.65)"; ctx.lineWidth = 0.8;
+    ctx.strokeRect(glX, glY, 12, 12);
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(glX + 1.5, glY + 1.5, 1, 8.5);
 
     const r = drawFrontHuman({
       x: cx, y: floorY, h: 60, seatY, skin: "#b97e58", top: "#1e293b", bottom: "#334155", shoes: "#0f0f0f", shortSleeve: true,
