@@ -229,9 +229,61 @@
     .card { padding: 1.1rem; }
     .tbtn { width: 40px; height: 38px; }
   }
+
+  /* Password Gate */
+  #pwGate {
+    position: fixed; inset: 0; z-index: 9999;
+    display: flex; align-items: center; justify-content: center; padding: 1.25rem;
+    background: radial-gradient(circle at top, rgba(74,7,16,.98), rgba(14,2,5,.99));
+    backdrop-filter: blur(16px);
+  }
+  #pwGate.gone { display: none; }
+  .pw-card {
+    max-width: 420px; width: 100%; text-align: center;
+    background: linear-gradient(160deg, rgba(74,7,16,.96), rgba(27,3,8,.98));
+    border: 1.5px solid var(--gold); border-radius: 16px;
+    padding: 2rem 1.6rem; box-shadow: 0 24px 70px rgba(0,0,0,.85);
+  }
+  .pw-card .bengali { font-family: "Noto Serif Bengali", serif; color: var(--gold); font-size: 1.15rem; margin-bottom: .25rem; }
+  .pw-card h2 { font-family: var(--script); font-weight: 400; font-size: clamp(2.2rem, 6vw, 2.9rem); color: var(--gold-light); line-height: 1.15; }
+  .pw-card p { font-size: 1.05rem; opacity: .88; margin: .4rem 0 1.2rem; }
+  .pw-row { display: flex; gap: .45rem; }
+  .pw-input {
+    flex: 1; padding: .7rem .95rem; border-radius: 10px;
+    border: 1px solid rgba(243,212,136,.45); background: rgba(0,0,0,.42);
+    color: var(--ivory); font-family: inherit; font-size: 1.05rem; outline: none;
+  }
+  .pw-input:focus { border-color: var(--gold-light); }
+  .pw-eye {
+    padding: 0 .8rem; border-radius: 10px; border: 1px solid rgba(243,212,136,.35);
+    background: rgba(255,255,255,.07); color: var(--gold-light); cursor: pointer; font-size: 1rem;
+  }
+  .pw-btn {
+    width: 100%; margin-top: .85rem; padding: .75rem 1.4rem; border-radius: 999px; border: 0;
+    background: linear-gradient(135deg, var(--gold-light), var(--gold)); color: var(--deep);
+    font-family: var(--serif); font-size: 1.05rem; font-weight: 600; letter-spacing: .14em;
+    text-transform: uppercase; cursor: pointer;
+  }
+  .pw-err { margin-top: .7rem; min-height: 1.3em; color: #fda4af; font-size: .98rem; }
 </style>
 </head>
 <body>
+
+<div id="pwGate">
+  <div class="pw-card">
+    <div class="bengali">॥ শুভ বিবাহ ॥</div>
+    <h2>Ankit Bhaiya &amp; Sayani Di</h2>
+    <p>Enter the secret password to play Coupon Quest</p>
+    <form id="pwForm" autocomplete="off">
+      <div class="pw-row">
+        <input class="pw-input" id="pwInput" type="password" placeholder="Enter password..." required autofocus>
+        <button class="pw-eye" id="pwEye" type="button" aria-label="Show password">👁</button>
+      </div>
+      <button class="pw-btn" type="submit">Unlock →</button>
+      <div class="pw-err" id="pwErr"></div>
+    </form>
+  </div>
+</div>
 
 <div class="topbar">
   <div class="brand">
@@ -382,6 +434,29 @@
 <p class="hint-line">Desktop: A/W/D for Ankit Bhaiya &amp; Arrow Keys for Sayani Di · Mobile: use the buttons above</p>
 
 <script>
+/* Password Gate */
+(function () {
+  const TARGET = "f1f4d043ab24330db96380dbc33636c40708827c3c0a1a8c9b9fda796220d408";
+  const gate = document.getElementById("pwGate"), inp = document.getElementById("pwInput"), err = document.getElementById("pwErr");
+  try { if (localStorage.getItem("sq_auth") === TARGET) { gate.classList.add("gone"); return; } } catch {}
+  document.getElementById("pwEye").onclick = () => { inp.type = inp.type === "password" ? "text" : "password"; };
+  async function sha256(s) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  document.getElementById("pwForm").onsubmit = async e => {
+    e.preventDefault();
+    const h = crypto?.subtle ? await sha256(inp.value) : "";
+    if (h === TARGET) {
+      try { localStorage.setItem("sq_auth", TARGET); } catch {}
+      gate.classList.add("gone");
+    } else {
+      err.textContent = "Incorrect password. Please try again.";
+      inp.select();
+    }
+  };
+})();
+
 /* =========================================================
    WEDDING GIFT: take ₹3,000 or spin the wheel (up to ₹8,000)
    ========================================================= */
