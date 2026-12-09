@@ -995,7 +995,12 @@ function drawHuman(o) {
   ctx.beginPath();
   ctx.moveTo(shX - sw, shY + 1);
   ctx.quadraticCurveTo(shX, shY - 2, shX + sw, shY + 1);              // shoulders
-  ctx.quadraticCurveTo(shX + sw * (bulk > 1.2 ? 1.9 : 1.15), shY * 0.45, hw, 0); // chest / belly (front)
+  if (o.bellyBulge) {
+    // Slim chest at top, big bloated belly sticking out below
+    ctx.bezierCurveTo(shX + sw * 1.1, shY * 0.65, hw + o.bellyBulge, shY * 0.25, hw, 0);
+  } else {
+    ctx.quadraticCurveTo(shX + sw * (bulk > 1.2 ? 1.9 : 1.15), shY * 0.45, hw, 0); // chest / belly (front)
+  }
   ctx.lineTo(-hw, 0);
   ctx.quadraticCurveTo(-sw * 1.05, shY * 0.5, shX - sw, shY + 1);       // back
   ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -1774,6 +1779,18 @@ function drawSangeetLounge(t) {
     for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx - 15 + d * 2, cy - 0.5); ctx.lineTo(cx - 15 + d * 9, cy - 1.5); ctx.stroke(); }
     if (!SG) { ctx.save(); ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 0.003); ctx.fillStyle = "#e2e8f0"; ctx.font = "italic 9px Georgia"; ctx.fillText("z", cx - 26, cy - 16); ctx.font = "italic 7px Georgia"; ctx.fillText("z", cx - 30, cy - 22); ctx.restore(); }
     nameTag("Crystal", cx - 2, cy - 22);
+  }
+
+  // ---- 7b. Arman (sideways): slim & fit everywhere, with a big bloated belly
+  {
+    shadowAt(774, 12);
+    const pose = SG ? dancePose(700) : { ...idle(700), shF: 0.25, elF: 0.7, shB: -0.1, elB: 0.25 };
+    const r = drawHuman({
+      x: 774, y: floorY, h: 63, facing: 1, pose, bulk: 0.88, bellyBulge: 15, skin: "#d29a74",
+      top: "#0284c7", bottom: "#1e293b", shoes: "#111", shortSleeve: true,
+      head: (hx, hy, hr) => npcHead(hx, hy, hr, { skin: "#d29a74", hair: "#16100c", style: "short", sunglasses: SG }),
+    });
+    nameTag("Arman", 774, r.head.y - r.headR - 8);
   }
 
   // ---- 8. Aditi: drunk, leaning on the wall with a bottle, throwing up
