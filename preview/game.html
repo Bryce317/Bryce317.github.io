@@ -205,6 +205,7 @@
   <div class="hud">
     <span class="pill" id="hudLevel">Level 1 / 3</span>
     <span class="pill" id="hudGems">Gems 0 / 0</span>
+    <span class="pill" id="hudPokeballs" style="display:none;">Poké Balls 0 / 2</span>
     <button class="btn" id="restartBtn" title="Restart level (R)">Restart</button>
     <button class="btn" id="rulesBtn">Rules</button>
     <a class="btn" href="index.html">← Wedding Site</a>
@@ -287,6 +288,17 @@
     <button class="btn" id="musicBtn">🔊 Music On</button>
     <button class="btn btn-primary" id="danceNextBtn">Next Level →</button>
   </div>
+</div>
+
+<!-- Level 2 Poké Ball Proposal Bar (sits BELOW the game) -->
+<div id="cutsceneBar" style="display:none; width:100%; max-width:920px; margin-top:.75rem;
+     background:rgba(34,3,10,.88); border:1.5px solid var(--gold); border-radius:12px; padding:.7rem 1rem;
+     align-items:center; justify-content:space-between; gap:.8rem; flex-wrap:wrap;">
+  <div style="text-align:left;">
+    <div style="color:var(--gold-light); font-weight:700; font-size:1.05rem;">💍 She Said Yes! &amp; Pritish is Vibing!</div>
+    <div style="font-size:.9rem; opacity:.85;">One final level left to unlock your Wedding Gift Voucher!</div>
+  </div>
+  <button class="btn btn-primary" id="cutsceneNextBtn">Next Level →</button>
 </div>
 
 <!-- Touch / On-screen controls -->
@@ -374,45 +386,53 @@ const LEVELS = [
   {
     name: "Level 2 · Saat Paak",
     bengali: "সাত পাক · Walking in Sync",
+    hasPokeballs: true,
     clearText: "Two levels cleared! One final trial remains to redeem the wedding coupon.",
     fireSpawn: [40, GROUND - 50],
     waterSpawn: [832, GROUND - 50],
     walls: [
       ...BORDER,
-      P(400, 435, 100),   // centre step
-      P(250, 365, 120),   // left step
-      P(530, 365, 120),   // right step
-      P(20, 295, 190),    // left balcony (switch)
-      P(690, 295, 190),   // right balcony (switch)
-      P(330, 225, 50),    // left landing
-      P(520, 225, 50),    // right landing
-      P(380, 155, 140),   // top: Mandap doors
+      [443, 155, 14, 350], // central divider: Bhaiya & Di cannot meet until the top doors!
+      // Left side (Ankit Bhaiya)
+      P(310, 435, 125),
+      P(220, 365, 120),
+      P(20, 295, 175),    // left balcony (switch)
+      P(330, 225, 65),    // left landing
+      // Right side (Sayani Di)
+      P(465, 435, 125),
+      P(560, 365, 120),
+      P(705, 295, 175),   // right balcony (switch)
+      P(505, 225, 65),    // right landing
+      // Top Mandap (where they finally meet!)
+      P(375, 155, 150),
     ],
     gates: [
       // Bridges appear when the switch on the OPPOSITE balcony is pulled
-      { id: "bridgeL", x: 215, y: 225, w: 115, h: 16, isBridge: true },
-      { id: "bridgeR", x: 570, y: 225, w: 115, h: 16, isBridge: true },
+      { id: "bridgeL", x: 195, y: 225, w: 135, h: 16, isBridge: true },
+      { id: "bridgeR", x: 570, y: 225, w: 135, h: 16, isBridge: true },
     ],
     plates: [],
     levers: [
-      { target: "bridgeR", x: 60, top: 295 },
-      { target: "bridgeL", x: 840, top: 295 },
+      { target: "bridgeR", x: 55, top: 295 },
+      { target: "bridgeL", x: 845, top: 295 },
     ],
     pools: [
-      { type: "fire", x: 120, w: 180, top: GROUND },
-      { type: "water", x: 600, w: 180, top: GROUND },
+      { type: "fire", x: 140, w: 120, top: GROUND },
+      { type: "water", x: 640, w: 120, top: GROUND },
     ],
     gems: [
-      { type: "fire", x: 210, y: 480 },
-      { type: "water", x: 690, y: 480 },
-      { type: "fire", x: 150, y: 270 },
-      { type: "water", x: 750, y: 270 },
-      { type: "fire", x: 270, y: 200 },
-      { type: "water", x: 630, y: 200 },
+      { type: "fire", x: 200, y: 480 },
+      { type: "water", x: 700, y: 480 },
+      { type: "fire", x: 280, y: 340 },
+      { type: "water", x: 620, y: 340 },
     ],
-    fireDoor: [395, 105],
-    waterDoor: [470, 105],
-    hint: "Each balcony switch builds a bridge on the other side. Pull both!",
+    pokeballs: [
+      { x: 130, y: 270 },
+      { x: 355, y: 200 },
+    ],
+    fireDoor: [388, 105],
+    waterDoor: [476, 105],
+    hint: "You can't meet until the top! Bhaiya must collect 2 Poké Balls along his path.",
   },
   {
     name: "Level 3 · Ashirbad",
@@ -558,24 +578,34 @@ function loadLevel(idx) {
   danceMode = false;
   stopKalaChasmaBeat();
   document.getElementById("danceBar").style.display = "none";
+  document.getElementById("cutsceneBar").style.display = "none";
   const L = LEVELS[idx];
   state = {
     fire: makePlayer(L.fireSpawn[0], L.fireSpawn[1], "fire"),
     water: makePlayer(L.waterSpawn[0], L.waterSpawn[1], "water"),
     gems: L.gems.map(g => ({ ...g, taken: false })),
+    pokeballs: (L.pokeballs || []).map(pb => ({ ...pb, taken: false })),
     levers: L.levers.map(l => ({ ...l, state: false })),
     gates: L.gates.map(g => ({ ...g, progress: 0 })),
     activeTargets: new Set(),
     won: false,
     deathTimer: 0,
+    cutscene: null,
+    warnTimer: 0,
   };
   document.getElementById("hudLevel").textContent = `Level ${idx + 1} / ${LEVELS.length}`;
+  const pbHud = document.getElementById("hudPokeballs");
+  pbHud.style.display = L.hasPokeballs ? "inline-block" : "none";
   updateGemHUD();
 }
 
 function updateGemHUD() {
   const taken = state.gems.filter(g => g.taken).length;
   document.getElementById("hudGems").textContent = `Gems ${taken} / ${state.gems.length}`;
+  if (state.pokeballs.length) {
+    const pTaken = state.pokeballs.filter(p => p.taken).length;
+    document.getElementById("hudPokeballs").textContent = `Poké Balls ${pTaken} / ${state.pokeballs.length}`;
+  }
 }
 
 // Keyboard + Touch
@@ -622,6 +652,10 @@ document.getElementById("nextLevelBtn").onclick = () => {
   paused = false;
 };
 document.getElementById("danceNextBtn").onclick = () => {
+  loadLevel(levelIdx + 1);
+  paused = false;
+};
+document.getElementById("cutsceneNextBtn").onclick = () => {
   loadLevel(levelIdx + 1);
   paused = false;
 };
@@ -726,8 +760,17 @@ function stepPlayer(p, left, right, jump, solids) {
 }
 
 function update() {
-  if (paused || !state) return;
+  if (!state) return;
+  if (state.cutscene) {
+    state.cutscene.timer++;
+    if (state.cutscene.timer === 295) {
+      document.getElementById("cutsceneBar").style.display = "flex";
+    }
+    return;
+  }
+  if (paused) return;
   const L = LEVELS[levelIdx];
+  if (state.warnTimer > 0) state.warnTimer--;
 
   if (state.deathTimer > 0) {
     state.deathTimer--;
@@ -758,12 +801,124 @@ function update() {
   stepPlayer(state.fire, keys["KeyA"], keys["KeyD"], keys["KeyW"], solids);
   stepPlayer(state.water, keys["ArrowLeft"], keys["ArrowRight"], keys["ArrowUp"], solids);
 
+function drawPokeball(x, y, r = 9) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.shadowColor = "rgba(255,80,60,.65)"; ctx.shadowBlur = 8;
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath(); ctx.arc(0, 0, r, Math.PI, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#f8fafc";
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#111827"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+function drawCutsceneOverlay(t) {
+  const ct = state.cutscene.timer;
+  const lerp = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
+
+  // Position Bhaiya & Di on top platform (y = 155 -> feet at 155, top y = 105)
+  if (ct < 45) {
+    const u = ct / 45;
+    state.fire.x = lerp(388, 410, u);
+    state.water.x = lerp(476, 458, u);
+    state.fire.y = 105; state.water.y = 105;
+    state.fire.facing = 1; state.water.facing = -1;
+    state.fire.vx = 1.5; state.water.vx = -1.5;
+    state.fire.phase += 0.2; state.water.phase += 0.2;
+  } else {
+    state.fire.vx = 0; state.water.vx = 0;
+    const kissU = ct >= 235 ? Math.min(1, (ct - 235) / 25) : 0;
+    state.fire.x = lerp(410, 424, kissU);
+    state.water.x = lerp(458, 444, kissU);
+    state.fire.facing = 1; state.water.facing = -1;
+  }
+
+  // Poké Ball #1 thrown (frames 45..85) -> Pritish pops out (85+)
+  if (ct >= 45 && ct < 85) {
+    const u = (ct - 45) / 40;
+    const px = lerp(428, 382, u);
+    const py = lerp(128, 146, u) - Math.sin(u * Math.PI) * 32;
+    drawPokeball(px, py, 8);
+  }
+  if (ct >= 80 && ct < 100) {
+    const u = (ct - 80) / 20;
+    ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = "#fde68a";
+    ctx.beginPath(); ctx.arc(382, 140, 8 + u * 26, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  if (ct >= 85) {
+    const popY = ct < 105 ? 155 - Math.sin(((ct - 85) / 20) * Math.PI) * 18 : 155;
+    const dancing = ct >= 295;
+    const pose = dancing ? poseFor("dance", 0, t) : poseFor("idle", 0, t);
+    const pr = drawHuman({
+      x: 382, y: popY, h: 42, facing: 1, pose, skin: "#cf966f",
+      top: "#6d28d9", bottom: "#1f2937", shoes: "#111", shortSleeve: true,
+      head: (hx, hy, hr) => npcHead(hx, hy, hr, { skin: "#cf966f", hair: "#120c0a", style: "short", sunglasses: true }),
+    });
+    ctx.save(); ctx.fillStyle = "#fde68a"; ctx.font = "bold 10px Georgia, serif"; ctx.textAlign = "center";
+    ctx.fillText("Pritish", 382, pr.head.y - pr.headR - 7); ctx.restore();
+  }
+
+  // Poké Ball #2 thrown (frames 140..180) -> Wedding Ring (180..235)
+  if (ct >= 140 && ct < 180) {
+    const u = (ct - 140) / 40;
+    const px = lerp(428, 448, u);
+    const py = lerp(128, 146, u) - Math.sin(u * Math.PI) * 28;
+    drawPokeball(px, py, 8);
+  }
+  if (ct >= 175 && ct < 195) {
+    const u = (ct - 175) / 20;
+    ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = "#fef08a";
+    ctx.beginPath(); ctx.arc(448, 140, 8 + u * 24, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  if (ct >= 180 && ct < 245) {
+    const u = Math.min(1, (ct - 180) / 45);
+    const rx = lerp(448, 452, u), ry = lerp(142, 128, u) - Math.sin(u * Math.PI) * 14;
+    ctx.save();
+    ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(rx, ry, 6, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#bae6fd";
+    ctx.beginPath(); ctx.moveTo(rx, ry - 10); ctx.lineTo(rx + 4, ry - 6); ctx.lineTo(rx, ry - 4); ctx.lineTo(rx - 4, ry - 6); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  // Kiss hearts (frames 250+)
+  if (ct >= 250) {
+    for (let k = 0; k < 5; k++) {
+      const pr = ((ct - 250) * 0.015 + k * 0.2) % 1;
+      const hx = 447 + Math.sin(pr * 6 + k) * 14;
+      const hy = 104 - pr * 48;
+      ctx.save(); ctx.globalAlpha = 1 - pr; ctx.font = "14px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(k % 2 ? "💕" : "❤️", hx, hy); ctx.restore();
+    }
+  }
+}
+
+  // Poké Balls
+  for (const pb of state.pokeballs) {
+    if (pb.taken) continue;
+    const bob = Math.sin(t * 0.005 + pb.x) * 3;
+    drawPokeball(pb.x, pb.y + bob, 9);
+  }
+
   // Gems
   for (const gm of state.gems) {
     if (gm.taken) continue;
     const gr = { x: gm.x - 10, y: gm.y - 10, w: 20, h: 20 };
     if (gm.type === "fire" && rectsOverlap(state.fire, gr)) { gm.taken = true; updateGemHUD(); }
     if (gm.type === "water" && rectsOverlap(state.water, gr)) { gm.taken = true; updateGemHUD(); }
+  }
+
+  // Poké Balls (ONLY Ankit Bhaiya can collect them!)
+  for (const pb of state.pokeballs) {
+    if (pb.taken) continue;
+    const pr = { x: pb.x - 11, y: pb.y - 11, w: 22, h: 22 };
+    if (rectsOverlap(state.fire, pr)) { pb.taken = true; updateGemHUD(); }
   }
 
   // Hazards
@@ -777,11 +932,19 @@ function update() {
   const fDoor = { x: L.fireDoor[0], y: L.fireDoor[1], w: 36, h: 50 };
   const wDoor = { x: L.waterDoor[0], y: L.waterDoor[1], w: 36, h: 50 };
   if (rectsOverlap(state.fire, fDoor) && rectsOverlap(state.water, wDoor)) {
+    if (L.hasPokeballs && state.pokeballs.some(pb => !pb.taken)) {
+      state.warnTimer = 90;
+      return;
+    }
     paused = true;
     if (L.isSangeet) {
       danceMode = true;
       document.getElementById("danceBar").style.display = "flex";
       playKalaChasmaBeat();
+    } else if (L.hasPokeballs) {
+      state.cutscene = { timer: 0 };
+      state.fire.vx = 0; state.fire.vy = 0; state.fire.onGround = true;
+      state.water.vx = 0; state.water.vy = 0; state.water.onGround = true;
     } else if (levelIdx < LEVELS.length - 1) {
       document.getElementById("clearBengali").textContent = L.bengali;
       document.getElementById("clearTitle").textContent = `${L.name} Complete!`;
@@ -1855,6 +2018,111 @@ function render(t) {
     ctx.restore();
   }
 
+function drawPokeball(x, y, r = 9) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.shadowColor = "rgba(255,80,60,.65)"; ctx.shadowBlur = 8;
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath(); ctx.arc(0, 0, r, Math.PI, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#f8fafc";
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#111827"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+function drawCutsceneOverlay(t) {
+  const ct = state.cutscene.timer;
+  const lerp = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
+
+  // Position Bhaiya & Di on top platform (y = 155 -> feet at 155, top y = 105)
+  if (ct < 45) {
+    const u = ct / 45;
+    state.fire.x = lerp(388, 410, u);
+    state.water.x = lerp(476, 458, u);
+    state.fire.y = 105; state.water.y = 105;
+    state.fire.facing = 1; state.water.facing = -1;
+    state.fire.vx = 1.5; state.water.vx = -1.5;
+    state.fire.phase += 0.2; state.water.phase += 0.2;
+  } else {
+    state.fire.vx = 0; state.water.vx = 0;
+    const kissU = ct >= 235 ? Math.min(1, (ct - 235) / 25) : 0;
+    state.fire.x = lerp(410, 424, kissU);
+    state.water.x = lerp(458, 444, kissU);
+    state.fire.facing = 1; state.water.facing = -1;
+  }
+
+  // Poké Ball #1 thrown (frames 45..85) -> Pritish pops out (85+)
+  if (ct >= 45 && ct < 85) {
+    const u = (ct - 45) / 40;
+    const px = lerp(428, 382, u);
+    const py = lerp(128, 146, u) - Math.sin(u * Math.PI) * 32;
+    drawPokeball(px, py, 8);
+  }
+  if (ct >= 80 && ct < 100) {
+    const u = (ct - 80) / 20;
+    ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = "#fde68a";
+    ctx.beginPath(); ctx.arc(382, 140, 8 + u * 26, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  if (ct >= 85) {
+    const popY = ct < 105 ? 155 - Math.sin(((ct - 85) / 20) * Math.PI) * 18 : 155;
+    const dancing = ct >= 295;
+    const pose = dancing ? poseFor("dance", 0, t) : poseFor("idle", 0, t);
+    const pr = drawHuman({
+      x: 382, y: popY, h: 42, facing: 1, pose, skin: "#cf966f",
+      top: "#6d28d9", bottom: "#1f2937", shoes: "#111", shortSleeve: true,
+      head: (hx, hy, hr) => npcHead(hx, hy, hr, { skin: "#cf966f", hair: "#120c0a", style: "short", sunglasses: true }),
+    });
+    ctx.save(); ctx.fillStyle = "#fde68a"; ctx.font = "bold 10px Georgia, serif"; ctx.textAlign = "center";
+    ctx.fillText("Pritish", 382, pr.head.y - pr.headR - 7); ctx.restore();
+  }
+
+  // Poké Ball #2 thrown (frames 140..180) -> Wedding Ring (180..235)
+  if (ct >= 140 && ct < 180) {
+    const u = (ct - 140) / 40;
+    const px = lerp(428, 448, u);
+    const py = lerp(128, 146, u) - Math.sin(u * Math.PI) * 28;
+    drawPokeball(px, py, 8);
+  }
+  if (ct >= 175 && ct < 195) {
+    const u = (ct - 175) / 20;
+    ctx.save(); ctx.globalAlpha = 1 - u; ctx.fillStyle = "#fef08a";
+    ctx.beginPath(); ctx.arc(448, 140, 8 + u * 24, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  if (ct >= 180 && ct < 245) {
+    const u = Math.min(1, (ct - 180) / 45);
+    const rx = lerp(448, 452, u), ry = lerp(142, 128, u) - Math.sin(u * Math.PI) * 14;
+    ctx.save();
+    ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(rx, ry, 6, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#bae6fd";
+    ctx.beginPath(); ctx.moveTo(rx, ry - 10); ctx.lineTo(rx + 4, ry - 6); ctx.lineTo(rx, ry - 4); ctx.lineTo(rx - 4, ry - 6); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  // Kiss hearts (frames 250+)
+  if (ct >= 250) {
+    for (let k = 0; k < 5; k++) {
+      const pr = ((ct - 250) * 0.015 + k * 0.2) % 1;
+      const hx = 447 + Math.sin(pr * 6 + k) * 14;
+      const hy = 104 - pr * 48;
+      ctx.save(); ctx.globalAlpha = 1 - pr; ctx.font = "14px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(k % 2 ? "💕" : "❤️", hx, hy); ctx.restore();
+    }
+  }
+}
+
+  // Poké Balls
+  for (const pb of state.pokeballs) {
+    if (pb.taken) continue;
+    const bob = Math.sin(t * 0.005 + pb.x) * 3;
+    drawPokeball(pb.x, pb.y + bob, 9);
+  }
+
   // Gems
   for (const gm of state.gems) {
     if (gm.taken) continue;
@@ -1872,6 +2140,17 @@ function render(t) {
   // Players
   drawPlayer(state.fire, "Ankit Bhaiya", t);
   drawPlayer(state.water, "Sayani Di", t);
+
+  if (state.cutscene) drawCutsceneOverlay(t);
+
+  if (state.warnTimer > 0) {
+    ctx.save();
+    ctx.fillStyle = "rgba(18,2,6,.85)"; ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 1.5;
+    ctx.fillRect(275, 76, 350, 28); ctx.strokeRect(275, 76, 350, 28);
+    ctx.fillStyle = "#fecaca"; ctx.font = "bold 12px Georgia, serif"; ctx.textAlign = "center";
+    ctx.fillText("Ankit Bhaiya must collect both Poké Balls first!", 450, 94);
+    ctx.restore();
+  }
 
   // Level banner + hint
   ctx.fillStyle = "rgba(243,212,136,.75)";
