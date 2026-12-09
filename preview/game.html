@@ -1377,22 +1377,16 @@ function drawHuman(o) {
   ctx.moveTo(shX - sw, shY + 1);
   ctx.quadraticCurveTo(shX, shY - 2, shX + sw, shY + 1);              // shoulders
   if (o.bellyBulge) {
-    // Slim chest at top, then a round, curved bloated belly sticking out below
+    // Slim upper chest, then a smooth natural potbelly curve down to the waist
     const b = o.bellyBulge;
-    ctx.lineTo(shX + sw * 0.95, shY * 0.64);
-    ctx.bezierCurveTo(shX + sw + b * 0.95, shY * 0.64, hw + b * 1.05, shY * 0.04, hw, 1);
+    ctx.quadraticCurveTo(shX + sw * 0.95, shY * 0.60, shX + sw * 0.95, shY * 0.54);
+    ctx.bezierCurveTo(shX + sw + b * 0.85, shY * 0.48, hw + b * 0.95, shY * 0.04, hw + 1.5, 1);
   } else {
     ctx.quadraticCurveTo(shX + sw * (bulk > 1.2 ? 1.9 : 1.15), shY * 0.45, hw, 0); // chest / belly (front)
   }
   ctx.lineTo(-hw, 0);
   ctx.quadraticCurveTo(-sw * 1.05, shY * 0.5, shX - sw, shY + 1);       // back
   ctx.closePath(); ctx.fill(); ctx.stroke();
-  if (o.bellyBulge) { // curved highlight + under-belly crease so the round belly reads clearly
-    ctx.save();
-    ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(hw + o.bellyBulge * 0.28, shY * 0.30, o.bellyBulge * 0.34, -1.0, 0.75); ctx.stroke();
-    ctx.restore();
-  }
 
   const kneeY = Math.max(LF.ky, LB.ky);
   if (o.coat) { // sherwani / long coat down to the knees
@@ -1414,12 +1408,6 @@ function drawHuman(o) {
     ctx.quadraticCurveTo(r + 2, fy * 0.6, r, fy); ctx.lineTo(l, fy);
     ctx.quadraticCurveTo(l - 1, fy * 0.5, -hw * 1.1, -2);
     ctx.closePath(); ctx.fill(); ctx.stroke();
-  if (o.bellyBulge) { // curved highlight + under-belly crease so the round belly reads clearly
-    ctx.save();
-    ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(hw + o.bellyBulge * 0.28, shY * 0.30, o.bellyBulge * 0.34, -1.0, 0.75); ctx.stroke();
-    ctx.restore();
-  }
     ctx.strokeStyle = "rgba(0,0,0,.18)"; ctx.lineWidth = 0.8;
     for (let k = 1; k < 4; k++) { const px = -hw + k * (hw * 0.6); ctx.beginPath(); ctx.moveTo(px, 2); ctx.lineTo(px + (k - 2) * 2, fy - 3); ctx.stroke(); }
     ctx.fillStyle = o.trim || "#e8b54a"; ctx.fillRect(l, fy - 3.5, r - l, 3); // zari border
@@ -1684,12 +1672,6 @@ function drawFrontHuman(o) {
   ctx.lineTo(o.x - hw, hipY + 1);
   ctx.quadraticCurveTo(o.x - sw - belly, (shY + hipY) / 2 + 3, o.x - sw, shY + 2);
   ctx.closePath(); ctx.fill(); ctx.stroke();
-  if (o.bellyBulge) { // curved highlight + under-belly crease so the round belly reads clearly
-    ctx.save();
-    ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(hw + o.bellyBulge * 0.28, shY * 0.30, o.bellyBulge * 0.34, -1.0, 0.75); ctx.stroke();
-    ctx.restore();
-  }
   if (o.coat && !sitting) { // sherwani panels down to the knees
     const ky = (hipY + o.y) / 2 + 2;
     ctx.fillStyle = tg;
@@ -1710,12 +1692,6 @@ function drawFrontHuman(o) {
     ctx.quadraticCurveTo(o.x + w1 + 2, (hipY + fy) / 2, o.x + w1, fy); ctx.lineTo(o.x - w1, fy);
     ctx.quadraticCurveTo(o.x - w1 - 2, (hipY + fy) / 2, o.x - w0, hipY - 1);
     ctx.closePath(); ctx.fill(); ctx.stroke();
-  if (o.bellyBulge) { // curved highlight + under-belly crease so the round belly reads clearly
-    ctx.save();
-    ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(hw + o.bellyBulge * 0.28, shY * 0.30, o.bellyBulge * 0.34, -1.0, 0.75); ctx.stroke();
-    ctx.restore();
-  }
     ctx.strokeStyle = "rgba(0,0,0,.2)"; ctx.lineWidth = 0.8;
     for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(o.x + k * hw * 0.45, hipY + 3); ctx.lineTo(o.x + k * w1 * 0.5, fy - 2); ctx.stroke(); }
     ctx.fillStyle = o.trim || "#e8b54a"; ctx.fillRect(o.x - w1, fy - 3, w1 * 2, 3);
@@ -2229,12 +2205,12 @@ function drawSangeetLounge(t) {
   // ---- 7. Crystal: fluffy white cat curled up & napping
   drawCrystalCat(712, floorY, t, SG, true);
 
-  // ---- 7b. Arman (sideways): slim & fit everywhere, with a big bloated belly
+  // ---- 7b. Arman (sideways): slim & fit everywhere, with a natural bloated belly
   {
     shadowAt(774, 12);
-    const pose = SG ? dancePose(700) : { ...idle(700), shF: 0.25, elF: 0.7, shB: -0.1, elB: 0.25 };
+    const pose = SG ? dancePose(700) : { ...idle(700), shF: -0.1, elF: 0.2, shB: 0.06, elB: 0.15 };
     const r = drawHuman({
-      x: 774, y: floorY, h: 63, facing: -1, pose, bulk: 0.88, bellyBulge: 24, skin: "#d29a74",
+      x: 774, y: floorY, h: 63, facing: -1, pose, bulk: 0.85, bellyBulge: 14, skin: "#d29a74",
       top: "#0284c7", bottom: "#1e293b", shoes: "#111", shortSleeve: true,
       head: (hx, hy, hr) => npcHead(hx, hy, hr, { skin: "#d29a74", hair: "#16100c", style: "short", sunglasses: SG }),
     });
@@ -2519,12 +2495,6 @@ function drawScorpio(c, t) {
   ctx.lineTo(x + w - 8, y + 4); // boxy SUV roof
   ctx.lineTo(x + w - 4, y + h - 10);
   ctx.closePath(); ctx.fill(); ctx.stroke();
-  if (o.bellyBulge) { // curved highlight + under-belly crease so the round belly reads clearly
-    ctx.save();
-    ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(hw + o.bellyBulge * 0.28, shY * 0.30, o.bellyBulge * 0.34, -1.0, 0.75); ctx.stroke();
-    ctx.restore();
-  }
 
   // Roof rails & front grille
   ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
