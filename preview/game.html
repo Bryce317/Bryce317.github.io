@@ -787,8 +787,8 @@ function stepPlayer(p, left, right, jump, solids, speedMul = 1) {
 }
 
 const CAR_PARK_X = 560;
-const ROAD_EXTRA = 1100;                 // extra moonlit road after the elephant
-const HOME_END_X = 125 - ROAD_EXTRA;     // car world-x that reaches Bhaiya's home
+const ROAD_EXTRA = 1275;                 // extra moonlit road after the elephant
+const HOME_END_X = 300 - ROAD_EXTRA;     // car world-x that reaches Bhaiya's home (parks beside it)
 const CAM_LOCK = 300;                    // camera starts following the car here
 const ROMANCE_LINES = [
   "Bhaiya gently wipes Di's tears 💕",
@@ -917,16 +917,40 @@ function updateVidaai(L) {
       setBanner(`Welcome home, Sayani Di! ${state.lanterns.length} sky lanterns lit for you 🏮`, 260);
       state.fire.hidden = false; state.water.hidden = false;
       state.fire.crying = false; state.water.crying = false;
-      state.fire.x = 296; state.fire.y = GROUND - 50; state.fire.facing = 1; state.fire.vx = 0; state.fire.onGround = true;
-      state.water.x = 368; state.water.y = GROUND - 50; state.water.facing = -1; state.water.vx = 0; state.water.onGround = true;
+      state.fire.x = 330; state.fire.y = GROUND - 50; state.fire.facing = -1; state.fire.vx = 0; state.fire.onGround = true;
+      state.water.x = 352; state.water.y = GROUND - 50; state.water.facing = -1; state.water.vx = 0; state.water.onGround = true;
+      state.homePhase = "exit"; state.pritX = 330; c.fireIn = false; c.waterIn = false;
     }
     return;
   }
 
-  // 5) Welcome home dance
+  // 5) Homecoming: step out of the car -> dance beside the house -> walk inside together -> level complete
   if (state.vStage === "homeDance") {
     for (const p of state.popups) p.life--;
-    if (state.vTimer === 70) document.getElementById("homeBar").style.display = "flex";
+    const f = state.fire, w = state.water, hp = state.homePhase;
+    const walkTo = (p, tx, sp) => {
+      const d = tx - p.x;
+      if (Math.abs(d) <= sp) { p.x = tx; p.vx = 0; return true; }
+      p.vx = Math.sign(d) * sp; p.x += p.vx; p.facing = Math.sign(d); p.phase += sp * 0.13;
+      return false;
+    };
+    if (hp === "exit") {
+      const a = walkTo(f, 145, 1.4), b = walkTo(w, 192, 1.4);
+      state.pritX = Math.max(262, state.pritX - 1.2);
+      if (a && b) { state.homePhase = "dance"; state.vTimer = 0; f.facing = 1; w.facing = -1; }
+    } else if (hp === "dance") {
+      if (state.vTimer >= 300) {
+        state.homePhase = "enter"; state.vTimer = 0;
+        setBanner("Griho Probesh — Sayani Di steps into her new home 🏠", 220);
+      }
+    } else if (hp === "enter") {
+      const a = f.hidden || walkTo(f, 55, 1.2), b = w.hidden || walkTo(w, 62, 1.2);
+      if (a) { f.hidden = true; f.vx = 0; }
+      if (b) { w.hidden = true; w.vx = 0; }
+      if (a && b) { state.homePhase = "done"; state.vTimer = 0; }
+    } else if (hp === "done" && state.vTimer === 60) {
+      document.getElementById("homeBar").style.display = "flex";
+    }
   }
 }
 
@@ -1599,7 +1623,7 @@ function drawPlayer(p, label, t) {
 
   let pose, grounded = true;
   if (p.customPose) { pose = p.customPose; grounded = p.customGrounded !== false; }
-  else if (danceMode || state.vStage === "homeDance") pose = poseFor("dance", 0, t + (isFire ? 0 : 260));
+  else if (danceMode || (state.vStage === "homeDance" && state.homePhase === "dance")) pose = poseFor("dance", 0, t + (isFire ? 0 : 260));
   else if (!p.onGround) { pose = poseFor(p.vy < 0 ? "jump" : "fall"); grounded = false; }
   else if (Math.abs(p.vx) > 0.25) pose = poseFor("run", p.phase, t, Math.min(1, Math.abs(p.vx) / PHYS.MAX_SPEED));
   else pose = poseFor("idle", 0, t);
@@ -1693,7 +1717,7 @@ function drawPlayer(p, label, t) {
     ctx.restore();
     drawSobBubble(cx, p.y - 24, t);
   }
-  if (!state.cutscene && !(LEVELS[levelIdx].isVidaai && (state.vStage === "walk" || state.vStage === "carComing"))) {
+  if (!state.cutscene && !(LEVELS[levelIdx].isVidaai && (state.vStage === "walk" || state.vStage === "carComing" || state.vStage === "homeDance"))) {
     ctx.save();
     ctx.fillStyle = "rgba(251,243,228,.95)";
     ctx.font = "bold 10px Georgia, serif";
@@ -2260,7 +2284,7 @@ function drawScorpio(c, t) {
   ctx.fillStyle = "#fef08a"; ctx.fillRect(x + 3, y + 22, 4, 5); // headlight
 
   // Wedding-car decoration once the couple is inside: marigold garland, rose heart & rattling tin cans
-  if (c.fireIn) {
+  if (c.fireIn || state.vStage === "homeDance") {
     for (let gx = x + 38; gx < x + w - 10; gx += 5) {
       ctx.fillStyle = ((gx - x) / 5 | 0) % 2 ? "#f59e0b" : "#fb923c";
       ctx.beginPath(); ctx.arc(gx, y + 3 + Math.sin((gx - x) * 0.35) * 1.2, 2, 0, Math.PI * 2); ctx.fill();
@@ -2659,13 +2683,24 @@ function drawVidaaiFront(t) {
     // Pritish hops out and dances with Bhaiya & a smiling Di
     const b = Math.sin(t * 0.014);
     const pr = drawFrontHuman({
-      x: 450, y: GROUND, h: 44, skin: "#cf966f", top: "#6d28d9", bottom: "#1f2937", shoes: "#111", shortSleeve: true,
+      x: state.pritX || 262, y: GROUND, h: 44, skin: "#cf966f", top: "#6d28d9", bottom: "#1f2937", shoes: "#111", shortSleeve: true,
       bob: -Math.abs(b) * 3, kneeL: Math.max(0, b), kneeR: Math.max(0, -b),
       head: (hx, hy, hr) => frontHead(hx, hy, hr, { skin: "#cf966f", hair: "#120c0a", sunglasses: true, mouth: "smile" }),
       hands: (hd, B) => ({ L: { x: hd.x - 15, y: B.shY - 12 - b * 5 }, R: { x: hd.x + 15, y: B.shY - 12 + b * 5 } }),
     });
     ctx.fillStyle = "#fde68a"; ctx.font = "bold 10px Georgia, serif"; ctx.textAlign = "center";
-    ctx.fillText("Pritish", 450, pr.head.y - pr.head.r - 8);
+    ctx.fillText("Pritish", state.pritX || 262, pr.head.y - pr.head.r - 8);
+    if (state.homePhase === "done") { // warm glow & hearts from the door once they're inside
+      const dg2 = ctx.createRadialGradient(68 + (state.cam - ROAD_EXTRA), 470, 4, 68 + (state.cam - ROAD_EXTRA), 470, 60);
+      dg2.addColorStop(0, "rgba(255,220,120,.55)"); dg2.addColorStop(1, "rgba(255,220,120,0)");
+      ctx.fillStyle = dg2; ctx.beginPath(); ctx.arc(68 + (state.cam - ROAD_EXTRA), 470, 60, 0, Math.PI * 2); ctx.fill();
+      for (let k = 0; k < 6; k++) {
+        const pr2 = (t * 0.0006 + k / 6) % 1;
+        ctx.globalAlpha = 1 - pr2; ctx.fillStyle = "#ff4d6d";
+        heartPath(68 + Math.sin(k * 2.1 + pr2 * 4) * 18, 455 - pr2 * 90, 5); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
   }
 }
 
