@@ -376,7 +376,7 @@ VOWS.forEach(([h, p, img, wide], i) => {
   const el = document.createElement("div");
   el.className = "vow reveal";
   el.innerHTML = `
-    <div class="vow-photo${wide ? " wide" : ""}"><img src="../images/${img}-sm.jpg" data-full="images/${img}.jpg" alt="${h}" loading="lazy"></div>
+    <div class="vow-photo${wide ? " wide" : ""}"><img src="../images/${img}-sm.jpg" data-full="../images/${img}.jpg" alt="${h}" loading="lazy"></div>
     <div class="diya">${i + 1}</div>
     <div class="vow-text"><div class="num">Ritual ${["one","two","three","four","five","six","seven"][i]}</div><h3>${h}</h3><p>${p}</p></div>`;
   vowList.appendChild(el);
