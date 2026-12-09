@@ -232,7 +232,7 @@
           Safe in <b>Water pools</b>. Collect 💧 Water Gems. Avoid Fire &amp; Dark Swamp!
         </div>
         <div class="rule-box rule-full">
-          <b>🤝 Teamwork Rule:</b> Step on golden plates &amp; flip levers to open gates or bridges for your partner.
+          <b>🤝 Teamwork Rule:</b> Stand on golden plates (works while you stand) &amp; touch switches (stay on forever) to open gates or build bridges for your partner. Hold jump to keep hopping.
           Both Ankit Bhaiya &amp; Sayani Di must reach their matching <b>Mandap Doors</b> together to clear each level!
           (Press <kbd>R</kbd> anytime to restart a level.)
         </div>
@@ -317,151 +317,157 @@ document.getElementById("voucherCode").textContent = VOUCHER.code;
 document.getElementById("voucherDesc").textContent = VOUCHER.description;
 
 /* =========================================================
-   LEVELS (900 x 540 logical canvas)
+   LEVELS (900 x 540 arena)
+   Design rules (matched to the physics below):
+   - Max jump height ~95px  -> every step up is 70px
+   - Normal gaps 10-70px (easy); "blocked" gaps are 120px+ (impossible)
+   - No platform sits directly above the spot you jump from
    ========================================================= */
+const GROUND = 505;
+const BORDER = [
+  [0, GROUND, 900, 35],  // floor
+  [0, 0, 900, 20],       // ceiling
+  [0, 0, 20, 540],       // left wall
+  [880, 0, 20, 540],     // right wall
+];
+const P = (x, top, w) => [x, top, w, 16]; // platform helper
+
 const LEVELS = [
   {
     name: "Level 1 · Sangeet Night",
     bengali: "সঙ্গীত · Sangeet Night",
     isSangeet: true,
     clearText: "Sangeet Night cleared! Time for the Kala Chasma group dance!",
-    fireSpawn: [50, 460],
-    waterSpawn: [105, 460],
-    // Solid static platforms [x, y, w, h]
+    fireSpawn: [40, GROUND - 42],
+    waterSpawn: [90, GROUND - 42],
     walls: [
-      [0, 505, 900, 35],    // ground
-      [0, 0, 900, 20],      // ceiling
-      [0, 0, 20, 540],      // left wall
-      [880, 0, 20, 540],    // right wall
-      [250, 440, 110, 22],  // step 1
-      [420, 385, 160, 22],  // mid platform
-      [640, 325, 240, 22],  // upper right platform
-      [430, 245, 180, 22],  // top center (80px above upper right)
-      [120, 265, 250, 22],  // upper left platform
-      [680, 165, 200, 22],  // door ledge (80px above top center)
+      ...BORDER,
+      P(560, 435, 140),   // step 1
+      P(740, 365, 140),   // step 2 (right)
+      P(500, 295, 170),   // step 3 (has the gold plate)
+      P(280, 225, 180),   // step 4
+      P(20, 155, 220),    // top-left: Mandap doors
     ],
-    // Moving/toggled gates/bridges controlled by plate/lever ID
     gates: [
-      { id: "b1", x: 370, y: 255, w: 65, h: 20, openDx: 0, openDy: 0, isBridge: true } // connects top center & upper left!
+      // Golden gate guarding the Mandap ledge (opens while plate is held, or forever once switch is pulled)
+      { id: "gate1", x: 236, y: 20, w: 16, h: 135, openDy: -125 },
     ],
-    // Pressure plates (must be stood on)
-    plates: [
-      { id: "p1", target: "b1", x: 520, y: 377, w: 44, h: 8 }
-    ],
-    levers: [],
-    // Pools: type 'fire' | 'water' | 'dark'
+    plates: [{ target: "gate1", x: 560, w: 46, top: 295 }],
+    levers: [{ target: "gate1", x: 205, top: 155 }],
     pools: [
-      { type: "fire", x: 200, y: 497, w: 120, h: 12 },
-      { type: "water", x: 520, y: 497, w: 140, h: 12 },
-      { type: "dark", x: 690, y: 317, w: 80, h: 10 },
+      { type: "fire", x: 220, w: 70, top: GROUND },
+      { type: "water", x: 400, w: 70, top: GROUND },
     ],
     gems: [
-      { type: "fire", x: 260, y: 470 },
-      { type: "water", x: 590, y: 470 },
-      { type: "fire", x: 200, y: 230 },
-      { type: "water", x: 515, y: 210 },
+      { type: "fire", x: 255, y: 480 },
+      { type: "water", x: 435, y: 480 },
+      { type: "fire", x: 810, y: 340 },
+      { type: "water", x: 370, y: 200 },
     ],
-    fireDoor: [740, 115],
-    waterDoor: [810, 115],
+    fireDoor: [50, 105],
+    waterDoor: [120, 105],
+    hint: "One of you holds the gold plate, the other runs up and pulls the switch behind the gate.",
   },
   {
     name: "Level 2 · Saat Paak",
     bengali: "সাত পাক · Walking in Sync",
     clearText: "Two levels cleared! One final trial remains to redeem the wedding coupon.",
-    fireSpawn: [45, 460],
-    waterSpawn: [95, 460],
+    fireSpawn: [40, GROUND - 42],
+    waterSpawn: [832, GROUND - 42],
     walls: [
-      [0, 505, 900, 35],
-      [0, 0, 900, 20],
-      [0, 0, 20, 540],
-      [880, 0, 20, 540],
-      [180, 440, 130, 22],
-      [380, 440, 140, 22],
-      [590, 390, 290, 22],
-      [350, 320, 190, 22],
-      [60, 260, 225, 22],
-      [300, 190, 210, 22],
-      [580, 150, 300, 22],
+      ...BORDER,
+      P(400, 435, 100),   // centre step
+      P(250, 365, 120),   // left step
+      P(530, 365, 120),   // right step
+      P(20, 295, 190),    // left balcony (switch)
+      P(690, 295, 190),   // right balcony (switch)
+      P(330, 225, 50),    // left landing
+      P(520, 225, 50),    // right landing
+      P(380, 155, 140),   // top: Mandap doors
     ],
     gates: [
-      // Vertical door blocking right side of upper ledge until lever l1 is flipped
-      { id: "g1", x: 635, y: 60, w: 22, h: 90, openDx: 0, openDy: -95, isBridge: false },
-      // Bridge across dark pit on mid-level
-      { id: "b2", x: 540, y: 320, w: 80, h: 20, openDx: 0, openDy: 0, isBridge: true }
+      // Bridges appear when the switch on the OPPOSITE balcony is pulled
+      { id: "bridgeL", x: 215, y: 225, w: 115, h: 16, isBridge: true },
+      { id: "bridgeR", x: 570, y: 225, w: 115, h: 16, isBridge: true },
     ],
-    plates: [
-      { id: "p2", target: "b2", x: 130, y: 252, w: 44, h: 8 }
-    ],
+    plates: [],
     levers: [
-      { id: "l1", target: "g1", x: 790, y: 366, state: false }
+      { target: "bridgeR", x: 60, top: 295 },
+      { target: "bridgeL", x: 840, top: 295 },
     ],
     pools: [
-      { type: "water", x: 220, y: 497, w: 130, h: 12 },
-      { type: "fire", x: 420, y: 497, w: 140, h: 12 },
-      { type: "dark", x: 650, y: 497, w: 130, h: 12 },
-      { type: "fire", x: 110, y: 252, w: 16, h: 10 }, // tiny marker? no, let's place water pool safely on mid
-      { type: "water", x: 390, y: 182, w: 75, h: 10 },
+      { type: "fire", x: 120, w: 180, top: GROUND },
+      { type: "water", x: 600, w: 180, top: GROUND },
     ],
     gems: [
-      { type: "water", x: 280, y: 470 },
-      { type: "fire", x: 490, y: 470 },
-      { type: "fire", x: 750, y: 355 },
-      { type: "water", x: 425, y: 145 },
-      { type: "fire", x: 580, y: 280 },
+      { type: "fire", x: 210, y: 480 },
+      { type: "water", x: 690, y: 480 },
+      { type: "fire", x: 150, y: 270 },
+      { type: "water", x: 750, y: 270 },
+      { type: "fire", x: 270, y: 200 },
+      { type: "water", x: 630, y: 200 },
     ],
-    fireDoor: [720, 100],
-    waterDoor: [800, 100],
+    fireDoor: [395, 105],
+    waterDoor: [470, 105],
+    hint: "Each balcony switch builds a bridge on the other side. Pull both!",
   },
   {
     name: "Level 3 · Ashirbad",
     bengali: "আশীর্বাদ · The Final Mandap",
     clearText: "All 3 levels complete! Your wedding voucher is unlocked!",
-    fireSpawn: [45, 460],
-    waterSpawn: [825, 460],
+    fireSpawn: [40, GROUND - 42],
+    waterSpawn: [832, GROUND - 42],
     walls: [
-      [0, 505, 900, 35],
-      [0, 0, 900, 20],
-      [0, 0, 20, 540],
-      [880, 0, 20, 540],
-      [20, 435, 130, 22],
-      [750, 435, 130, 22],
-      [210, 385, 160, 22],
-      [530, 385, 160, 22],
-      [380, 320, 140, 22],
-      [140, 255, 180, 22],
-      [580, 255, 180, 22],
-      [330, 180, 240, 22], // Grand Mandap top platform
+      ...BORDER,
+      // Left tower (Ankit Bhaiya)
+      P(100, 435, 120),
+      P(230, 365, 100),
+      P(20, 295, 170),
+      P(270, 225, 100),
+      // Right tower (Sayani Di)
+      P(680, 435, 120),
+      P(570, 365, 100),
+      P(710, 295, 170),
+      P(530, 225, 100),
+      // Grand Mandap
+      P(380, 155, 140),
     ],
     gates: [
-      { id: "gL", x: 330, y: 95, w: 20, h: 85, openDx: 0, openDy: -90, isBridge: false },
-      { id: "gR", x: 550, y: 95, w: 20, h: 85, openDx: 0, openDy: -90, isBridge: false },
+      { id: "gateL", x: 368, y: 20, w: 14, h: 135, openDy: -125 },
+      { id: "gateR", x: 518, y: 20, w: 14, h: 135, openDy: -125 },
     ],
     plates: [],
     levers: [
-      { id: "lL", target: "gR", x: 220, y: 231, state: false },
-      { id: "lR", target: "gL", x: 660, y: 231, state: false },
+      { target: "gateR", x: 45, top: 295 },  // Ankit's switch opens Sayani's gate
+      { target: "gateL", x: 855, top: 295 }, // Sayani's switch opens Ankit's gate
     ],
     pools: [
-      { type: "fire", x: 180, y: 497, w: 120, h: 12 },
-      { type: "dark", x: 370, y: 497, w: 160, h: 12 },
-      { type: "water", x: 600, y: 497, w: 120, h: 12 },
-      { type: "water", x: 250, y: 377, w: 80, h: 10 },
-      { type: "fire", x: 570, y: 377, w: 80, h: 10 },
+      { type: "dark", x: 380, w: 140, top: GROUND },
+      { type: "water", x: 95, w: 40, top: 295 },  // Ankit must hop over
+      { type: "fire", x: 765, w: 40, top: 295 },  // Sayani must hop over
     ],
     gems: [
-      { type: "fire", x: 240, y: 470 },
-      { type: "water", x: 660, y: 470 },
-      { type: "water", x: 290, y: 345 },
-      { type: "fire", x: 610, y: 345 },
-      { type: "fire", x: 450, y: 280 },
-      { type: "water", x: 450, y: 140 },
+      { type: "fire", x: 160, y: 410 },
+      { type: "water", x: 740, y: 410 },
+      { type: "fire", x: 280, y: 340 },
+      { type: "water", x: 620, y: 340 },
+      { type: "fire", x: 115, y: 262 },
+      { type: "water", x: 785, y: 262 },
+      { type: "fire", x: 420, y: 130 },
+      { type: "water", x: 480, y: 130 },
     ],
-    fireDoor: [390, 130],
-    waterDoor: [475, 130],
-  }
+    fireDoor: [400, 105],
+    waterDoor: [464, 105],
+    hint: "Your switch opens your partner's gate. Climb your own tower!",
+  },
 ];
-// Clean up accidental tiny marker in Level 2 if any
-LEVELS[1].pools = LEVELS[1].pools.filter(p => p.w >= 40);
+// Normalise data: pools/plates/levers sit on a platform "top"
+for (const L of LEVELS) {
+  L.pools = L.pools.map(p => ({ ...p, y: p.top - 8, h: 12 }));
+  L.plates = L.plates.map(p => ({ ...p, y: p.top - 6, h: 6 }));
+  L.levers = L.levers.map(l => ({ ...l, y: l.top - 24 }));
+  L.gates = L.gates.map(g => ({ openDx: 0, openDy: 0, isBridge: false, ...g }));
+}
 
 /* =========================================================
    ENGINE
@@ -524,7 +530,7 @@ function stopKalaChasmaBeat() {
 }
 
 function makePlayer(x, y, type) {
-  return { x, y, w: 28, h: 42, vx: 0, vy: 0, onGround: false, type, dead: false };
+  return { x, y, w: 28, h: 42, vx: 0, vy: 0, onGround: false, type, dead: false, coyote: 0, jumpBuffer: 0 };
 }
 
 function loadLevel(idx) {
@@ -537,7 +543,7 @@ function loadLevel(idx) {
     fire: makePlayer(L.fireSpawn[0], L.fireSpawn[1], "fire"),
     water: makePlayer(L.waterSpawn[0], L.waterSpawn[1], "water"),
     gems: L.gems.map(g => ({ ...g, taken: false })),
-    levers: L.levers.map(l => ({ ...l, state: false, cooldown: 0 })),
+    levers: L.levers.map(l => ({ ...l, state: false })),
     gates: L.gates.map(g => ({ ...g, progress: 0 })),
     activeTargets: new Set(),
     won: false,
@@ -562,13 +568,16 @@ addEventListener("keyup", e => { keys[e.code] = false; });
 
 document.querySelectorAll(".tbtn").forEach(btn => {
   const k = btn.dataset.key;
-  const down = e => { e.preventDefault(); keys[k] = true; };
+  const down = e => { e.preventDefault(); keys[k] = true; try { btn.setPointerCapture(e.pointerId); } catch {} };
   const up = e => { e.preventDefault(); keys[k] = false; };
   btn.addEventListener("pointerdown", down);
   btn.addEventListener("pointerup", up);
-  btn.addEventListener("pointerleave", up);
   btn.addEventListener("pointercancel", up);
+  btn.addEventListener("lostpointercapture", up);
+  btn.addEventListener("contextmenu", e => e.preventDefault());
 });
+// Release all keys if the window loses focus (prevents "stuck" running)
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 
 // UI Buttons
 const rulesOverlay = document.getElementById("rulesOverlay");
@@ -633,15 +642,43 @@ function getSolidRects(L) {
   return solids;
 }
 
+/* Physics tuned for a fixed 60 updates/second (same speed on every monitor) */
+const PHYS = {
+  MAX_SPEED: 2.6,    // px per tick (~156 px/s)
+  ACCEL: 0.32,       // ground acceleration -> smooth start
+  AIR_ACCEL: 0.22,
+  FRICTION: 0.72,    // ground slow-down when no key is held
+  AIR_DRAG: 0.94,
+  GRAV: 0.5,
+  JUMP: -10,         // ~95px jump height
+  MAX_FALL: 10,
+  COYOTE: 6,         // can still jump a few frames after leaving a ledge
+  BUFFER: 8,         // jump pressed slightly early still counts
+};
+
 function stepPlayer(p, left, right, jump, solids) {
   if (p.dead) return;
-  const SPEED = 2.15, GRAV = 0.52, JUMP = -10.2;
-  if (left) p.vx = -SPEED;
-  else if (right) p.vx = SPEED;
-  else p.vx *= 0.72;
+  const dir = (right ? 1 : 0) - (left ? 1 : 0);
+  const accel = p.onGround ? PHYS.ACCEL : PHYS.AIR_ACCEL;
+  if (dir !== 0) {
+    // turning around is snappier than speeding up
+    const a = Math.sign(p.vx) === -dir ? accel * 2 : accel;
+    p.vx = Math.max(-PHYS.MAX_SPEED, Math.min(PHYS.MAX_SPEED, p.vx + dir * a));
+  } else {
+    p.vx *= p.onGround ? PHYS.FRICTION : PHYS.AIR_DRAG;
+    if (Math.abs(p.vx) < 0.05) p.vx = 0;
+  }
 
-  if (jump && p.onGround) { p.vy = JUMP; p.onGround = false; }
-  p.vy = Math.min(11, p.vy + GRAV);
+  // Jump: holding the jump key keeps jumping every time you land
+  p.coyote = p.onGround ? PHYS.COYOTE : Math.max(0, p.coyote - 1);
+  p.jumpBuffer = jump ? PHYS.BUFFER : Math.max(0, p.jumpBuffer - 1);
+  if (p.jumpBuffer > 0 && p.coyote > 0 && p.vy >= 0) {
+    p.vy = PHYS.JUMP;
+    p.onGround = false;
+    p.coyote = 0;
+    p.jumpBuffer = 0;
+  }
+  p.vy = Math.min(PHYS.MAX_FALL, p.vy + PHYS.GRAV);
 
   // Horizontal
   p.x += p.vx;
@@ -682,17 +719,14 @@ function update() {
     }
   }
   for (const lv of state.levers) {
-    if (lv.cooldown > 0) lv.cooldown--;
+    // Switches latch ON once touched (no accidental flipping back)
     const r = { x: lv.x - 14, y: lv.y - 10, w: 28, h: 34 };
-    if (lv.cooldown === 0 && (rectsOverlap(state.fire, r) || rectsOverlap(state.water, r))) {
-      lv.state = !lv.state;
-      lv.cooldown = 35;
-    }
+    if (!lv.state && (rectsOverlap(state.fire, r) || rectsOverlap(state.water, r))) lv.state = true;
     if (lv.state) state.activeTargets.add(lv.target);
   }
   for (const g of state.gates) {
     const open = state.activeTargets.has(g.id);
-    g.progress += ((open ? 1 : 0) - g.progress) * 0.16;
+    g.progress += ((open ? 1 : 0) - g.progress) * 0.12;
   }
 
   const solids = getSolidRects(L);
@@ -1202,49 +1236,76 @@ function render(t) {
 
   // Gates & Bridges
   for (const g of state.gates) {
+    ctx.save();
     if (g.isBridge) {
-      ctx.save();
-      ctx.globalAlpha = 0.22 + 0.78 * g.progress;
-      ctx.fillStyle = "#d9a441";
+      // Faint dotted outline shows where the bridge will appear
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = "rgba(243,212,136,.45)";
+      ctx.strokeRect(g.x + .5, g.y + .5, g.w - 1, g.h - 1);
+      ctx.setLineDash([]);
+      ctx.globalAlpha = g.progress;
+      const bg2 = ctx.createLinearGradient(0, g.y, 0, g.y + g.h);
+      bg2.addColorStop(0, "#fde68a"); bg2.addColorStop(1, "#b7791f");
+      ctx.fillStyle = bg2;
       ctx.fillRect(g.x, g.y, g.w, g.h);
-      ctx.restore();
     } else {
       const gx = g.x + g.openDx * g.progress;
       const gy = g.y + g.openDy * g.progress;
-      ctx.fillStyle = "#d9a441";
+      const gg = ctx.createLinearGradient(gx, 0, gx + g.w, 0);
+      gg.addColorStop(0, "#b7791f"); gg.addColorStop(.5, "#fde68a"); gg.addColorStop(1, "#b7791f");
+      ctx.fillStyle = gg;
       ctx.fillRect(gx, gy, g.w, g.h);
+      ctx.fillStyle = "rgba(74,7,16,.55)";
+      for (let yy = gy + 8; yy < gy + g.h; yy += 14) ctx.fillRect(gx + 2, yy, g.w - 4, 3);
     }
-  }
-
-  // Plates
-  for (const pl of L.plates) {
-    const on = state.activeTargets.has(pl.target);
-    ctx.fillStyle = on ? "#fde047" : "#d9a441";
-    ctx.fillRect(pl.x, pl.y + (on ? 3 : 0), pl.w, pl.h - (on ? 3 : 0));
-  }
-
-  // Levers
-  for (const lv of state.levers) {
-    ctx.save();
-    ctx.fillStyle = "#78350f";
-    ctx.fillRect(lv.x - 10, lv.y + 16, 20, 8);
-    ctx.strokeStyle = lv.state ? "#fde047" : "#d9a441";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(lv.x, lv.y + 18);
-    ctx.lineTo(lv.x + (lv.state ? 12 : -12), lv.y);
-    ctx.stroke();
     ctx.restore();
   }
 
-  // Pools
+  // Pressure plates
+  for (const pl of L.plates) {
+    const on = state.activeTargets.has(pl.target);
+    ctx.save();
+    ctx.shadowColor = "#fde047"; ctx.shadowBlur = on ? 14 : 0;
+    ctx.fillStyle = on ? "#fde047" : "#d9a441";
+    ctx.fillRect(pl.x, pl.y + (on ? 3 : 0), pl.w, pl.h - (on ? 3 : 0));
+    ctx.restore();
+  }
+
+  // Switches
+  for (const lv of state.levers) {
+    ctx.save();
+    ctx.fillStyle = "#5b2a0c";
+    ctx.fillRect(lv.x - 11, lv.y + 17, 22, 7);
+    ctx.strokeStyle = lv.state ? "#fde047" : "#d9a441";
+    ctx.shadowColor = "#fde047"; ctx.shadowBlur = lv.state ? 12 : 0;
+    ctx.lineWidth = 4; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(lv.x, lv.y + 18);
+    ctx.lineTo(lv.x + (lv.state ? 12 : -12), lv.y + 2);
+    ctx.stroke();
+    ctx.fillStyle = lv.state ? "#fde047" : "#ef4444";
+    ctx.beginPath(); ctx.arc(lv.x + (lv.state ? 12 : -12), lv.y + 2, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Pools (animated liquid surface)
   for (const pool of L.pools) {
     ctx.save();
-    const col = pool.type === "fire" ? "#ff5722" : pool.type === "water" ? "#0ea5e9" : "#2e1065";
+    const col = pool.type === "fire" ? "#ff5722" : pool.type === "water" ? "#0ea5e9" : "#4c1d95";
+    const hi = pool.type === "fire" ? "#fde047" : pool.type === "water" ? "#bae6fd" : "#a78bfa";
+    ctx.shadowColor = col; ctx.shadowBlur = 12;
     ctx.fillStyle = col;
-    ctx.shadowColor = col;
-    ctx.shadowBlur = 10;
-    ctx.fillRect(pool.x, pool.y, pool.w, pool.h);
+    ctx.beginPath();
+    ctx.moveTo(pool.x, pool.y + pool.h);
+    for (let xx = 0; xx <= pool.w; xx += 6) {
+      ctx.lineTo(pool.x + xx, pool.y + 3 + Math.sin(t * 0.006 + xx * 0.25) * 2);
+    }
+    ctx.lineTo(pool.x + pool.w, pool.y + pool.h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = hi; ctx.globalAlpha = .6;
+    for (let xx = 6; xx < pool.w; xx += 14) ctx.fillRect(pool.x + xx, pool.y + 4 + Math.sin(t * 0.006 + xx) * 2, 4, 1.5);
     ctx.restore();
   }
 
@@ -1266,16 +1327,27 @@ function render(t) {
   drawPlayer(state.fire, "Ankit Bhaiya", t);
   drawPlayer(state.water, "Sayani Di", t);
 
-  // Level banner
-  ctx.fillStyle = "rgba(243,212,136,.65)";
+  // Level banner + hint
+  ctx.fillStyle = "rgba(243,212,136,.75)";
   ctx.font = "14px Georgia, serif";
-  ctx.textAlign = "left";
-  ctx.fillText(L.name, 30, 44);
+  ctx.textAlign = "right";
+  ctx.fillText(L.name, 870, 42);
+  if (L.hint) {
+    ctx.fillStyle = "rgba(251,243,228,.55)";
+    ctx.font = "italic 12px Georgia, serif";
+    ctx.fillText(L.hint, 870, 60);
+  }
 }
 
 loadLevel(0);
+// Fixed timestep: game logic always runs at 60 updates/sec, even on 120/144Hz screens
+const STEP_MS = 1000 / 60;
+let lastTime = null, acc = 0;
 function loop(t) {
-  update();
+  if (lastTime === null) lastTime = t;
+  acc += Math.min(100, t - lastTime);
+  lastTime = t;
+  while (acc >= STEP_MS) { update(); acc -= STEP_MS; }
   render(t);
   requestAnimationFrame(loop);
 }
