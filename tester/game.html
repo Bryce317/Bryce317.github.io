@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="robots" content="noindex, nofollow">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="robots" content="noindex, nofollow">
@@ -331,7 +332,7 @@
 <div id="danceBar" style="display:none; width:100%; max-width:920px; margin-top:.75rem;
      background:rgba(34,3,10,.85); border:1.5px solid var(--gold); border-radius:12px; padding:.65rem 1rem;
      align-items:center; justify-content:space-between; gap:.8rem; flex-wrap:wrap;">
-  <audio id="kalaAudio" src="kala_chasma_song.mp3" loop preload="auto"></audio>
+  <audio id="kalaAudio" src="../kala_chasma_song.mp3" loop preload="auto"></audio>
   <div style="text-align:left;">
     <div style="color:var(--gold-light); font-weight:700; font-size:1.05rem;">🕶️ Now playing: Kala Chashma</div>
     <div style="font-size:.9rem; opacity:.85;">Ankit Bhaiya, Sayani Di &amp; the whole gang are grooving!</div>
@@ -387,10 +388,10 @@
    ========================================================= */
 const LOCK_AFTER_REDEEM = false; // set to true after testing: one redeem per device
 const TEST_REWARD_ONLY = false;  // set to true to skip straight to Level 3 reward screen for testing
-const WEB3FORMS_KEY = "d19d651a-139c-41ad-85d5-e137c3a3c4e7"; // Web3Forms access key
+const WEB3FORMS_KEY = ""; // tester mode: never sends emails
 const WHEEL = [2000, 3000, 4000, 5000, 6000, 7000, 8000];
 const WHEEL_COLORS = ["#8f1d22", "#d9a441", "#5a1430", "#e8b54a", "#b3122e", "#f3d488", "#3d0f22"];
-const _seed = [7, 127];
+const _seed = [124, 124]; // tester mode: both spins fully random across 2000-8000
 const inr = n => "₹" + n.toLocaleString("en-IN");
 const rw = id => document.getElementById(id);
 let wheelRot = 0, spinRound = 0, firstSpin = 0;
@@ -670,8 +671,8 @@ let musicTimer = null;
 let audioCtx = null;
 
 // Load Bhaiya & Di face images
-const ankitFace = new Image(); ankitFace.src = "images/ankit-face.jpg";
-const sayaniFace = new Image(); sayaniFace.src = "images/sayani-face.jpg";
+const ankitFace = new Image(); ankitFace.src = "../images/ankit-face.jpg";
+const sayaniFace = new Image(); sayaniFace.src = "../images/sayani-face.jpg";
 
 /* Kala Chashma: plays preview/kala_chasma_song.mp3 */
 function playKalaChasmaBeat() {

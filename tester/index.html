@@ -175,7 +175,7 @@
 
   /* ---------- Closing ---------- */
   #forever { min-height: 90vh; display: grid; place-items: center; text-align: center; overflow: hidden; }
-  #forever .bg { position: absolute; inset: 0; background: url("images/album-arch.jpg") center 30%/cover; filter: saturate(1.1); }
+  #forever .bg { position: absolute; inset: 0; background: url("../images/album-arch.jpg") center 30%/cover; filter: saturate(1.1); }
   #forever::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, rgba(34,3,10,.55), rgba(34,3,10,.95) 70%); }
   #forever .inner { position: relative; z-index: 2; max-width: 720px; }
   .quote { font-size: clamp(1.4rem, 3vw, 2rem); font-style: italic; line-height: 1.5; }
@@ -224,10 +224,10 @@
 <!-- Hero -->
 <section id="hero">
   <div class="hero-slides">
-    <img src="images/album-entry.jpg" alt="" class="active">
-    <img src="images/album-drapes1.jpg" alt="">
-    <img src="images/album-sangeet-pillar.jpg" alt="">
-    <img src="images/album-arch.jpg" alt="">
+    <img src="../images/album-entry.jpg" alt="" class="active">
+    <img src="../images/album-drapes1.jpg" alt="">
+    <img src="../images/album-sangeet-pillar.jpg" alt="">
+    <img src="../images/album-arch.jpg" alt="">
   </div>
   <div class="hero-content">
     <p class="eyebrow"><span class="bengali">শুভ বিবাহ</span> · Two souls · One sacred fire</p>
@@ -254,11 +254,11 @@
 <section id="flipbook">
   <div class="flip-sticky">
     <div class="flip-frame">
-      <img src="images/photo-07.jpg" alt="The couple by the sacred fire" class="on">
-      <img src="images/photo-08.jpg" alt="">
-      <img src="images/photo-09.jpg" alt="">
-      <img src="images/photo-10.jpg" alt="">
-      <img src="images/photo-11.jpg" alt="">
+      <img src="../images/photo-07.jpg" alt="The couple by the sacred fire" class="on">
+      <img src="../images/photo-08.jpg" alt="">
+      <img src="../images/photo-09.jpg" alt="">
+      <img src="../images/photo-10.jpg" alt="">
+      <img src="../images/photo-11.jpg" alt="">
       <div class="glow"></div>
     </div>
     <div class="flip-text">
@@ -376,7 +376,7 @@ VOWS.forEach(([h, p, img, wide], i) => {
   const el = document.createElement("div");
   el.className = "vow reveal";
   el.innerHTML = `
-    <div class="vow-photo${wide ? " wide" : ""}"><img src="images/${img}-sm.jpg" data-full="images/${img}.jpg" alt="${h}" loading="lazy"></div>
+    <div class="vow-photo${wide ? " wide" : ""}"><img src="../images/${img}-sm.jpg" data-full="images/${img}.jpg" alt="${h}" loading="lazy"></div>
     <div class="diya">${i + 1}</div>
     <div class="vow-text"><div class="num">Ritual ${["one","two","three","four","five","six","seven"][i]}</div><h3>${h}</h3><p>${p}</p></div>`;
   vowList.appendChild(el);
@@ -405,11 +405,11 @@ const ALBUM_PHOTOS = [
 const gallery = document.getElementById("polaroids");
 const full = [];
 ALBUM_PHOTOS.forEach(([img, cap], i) => {
-  full.push(`images/${img}.jpg`);
+  full.push(`../images/${img}.jpg`);
   const f = document.createElement("figure");
   f.className = "polaroid reveal";
   f.style.setProperty("--r", `${(Math.random() * 8 - 4).toFixed(1)}deg`);
-  f.innerHTML = `<img src="images/${img}-sm.jpg" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption>`;
+  f.innerHTML = `<img src="../images/${img}-sm.jpg" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption>`;
   f.addEventListener("click", () => openLB(i));
   gallery.appendChild(f);
 });
