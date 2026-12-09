@@ -386,26 +386,29 @@
    WEDDING GIFT: take ₹3,000 or spin the wheel (up to ₹8,000)
    ========================================================= */
 const LOCK_AFTER_REDEEM = false; // set to true after testing: one redeem per device
+const TEST_REWARD_ONLY = true;   // TEMP testing flag: skip straight to Level 3 reward screen
+const WEB3FORMS_KEY = "d19d651a-139c-41ad-85d5-e137c3a3c4e7"; // Web3Forms access key
 const WHEEL = [2000, 3000, 4000, 5000, 6000, 7000, 8000];
 const WHEEL_COLORS = ["#8f1d22", "#d9a441", "#5a1430", "#e8b54a", "#b3122e", "#f3d488", "#3d0f22"];
 const _seed = [7, 127];
-const _mx = atob("amF5ZXNocmFuamFuLmpyQGdtYWlsLmNvbQ==");
 const inr = n => "₹" + n.toLocaleString("en-IN");
 const rw = id => document.getElementById(id);
 let wheelRot = 0, spinRound = 0, firstSpin = 0;
 
 function notifyMe(subject, message) {
-  const body = {
-    _subject: subject, _template: "box", _captcha: "false",
-    Message: message, Couple: "Ankit Bhaiya & Sayani Di",
-    Time: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
-  };
-  const send = () => fetch("https://formsubmit.co/ajax/" + _mx, {
+  if (!WEB3FORMS_KEY) return;
+  const payload = JSON.stringify({
+    access_key: WEB3FORMS_KEY,
+    subject,
+    from_name: "Ankit & Sayani Wedding Game",
+    message: `${message}\n\nTime: ${new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`,
+  });
+  const send = () => fetch("https://api.web3forms.com/submit", {
     method: "POST", keepalive: true,
     headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify(body),
+    body: payload,
   });
-  send().catch(() => setTimeout(() => send().catch(() => {}), 3000));
+  send().catch(() => setTimeout(() => send().catch(() => {}), 2500));
 }
 function drawWheel() {
   const cv = rw("wheelCanvas"), g = cv.getContext("2d"), R = 280, n = WHEEL.length, seg = Math.PI * 2 / n;
@@ -819,7 +822,14 @@ const winOverlay = document.getElementById("winOverlay");
 
 document.getElementById("startBtn").onclick = () => {
   rulesOverlay.classList.remove("show");
-  if (!state) loadLevel(0);
+  if (!state) if (TEST_REWARD_ONLY) {
+  rulesOverlay.classList.remove("show");
+  loadLevel(2);
+  paused = true;
+  openReward();
+} else {
+  loadLevel(0);
+}
   paused = false;
 };
 document.getElementById("rulesBtn").onclick = () => {
@@ -854,7 +864,14 @@ document.getElementById("musicBtn").onclick = () => {
 };
 document.getElementById("playAgainBtn").onclick = () => {
   winOverlay.classList.remove("show");
+  if (TEST_REWARD_ONLY) {
+  rulesOverlay.classList.remove("show");
+  loadLevel(2);
+  paused = true;
+  openReward();
+} else {
   loadLevel(0);
+}
   paused = false;
 };
 
@@ -3148,7 +3165,14 @@ function render(t) {
   }
 }
 
-loadLevel(0);
+if (TEST_REWARD_ONLY) {
+  rulesOverlay.classList.remove("show");
+  loadLevel(2);
+  paused = true;
+  openReward();
+} else {
+  loadLevel(0);
+}
 // Fixed timestep: game logic always runs at 60 updates/sec, even on 120/144Hz screens
 const STEP_MS = 1000 / 60;
 let lastTime = null, acc = 0;
