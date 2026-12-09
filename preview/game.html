@@ -595,7 +595,7 @@ function loadLevel(idx) {
     ].map(h => ({ ...h, taken: false })) : [],
     obstacles: L.isVidaai ? [
       { type: "puddle", x: 420, w: 36, h: 6 },
-      { type: "cow", x: 328, w: 40, h: 38 },
+      { type: "elephant", x: 328, w: 42, h: 38 },
       { type: "bump", x: 248, w: 44, h: 12 },
       { type: "puddle", x: 176, w: 34, h: 6 },
     ] : [],
@@ -845,9 +845,9 @@ function updateVidaai(L) {
         if (!ob.touch) addPopup(c.x + 20, c.y - 6, "Splash!");
       } else if (ob.type === "bump") {
         if (!ob.touch) { c.vy = -4.5; c.onGround = false; c.vx *= 0.5; addPopup(c.x + 40, c.y - 6, "Bump!"); }
-      } else if (ob.type === "cow") {
+      } else if (ob.type === "elephant") {
         c.vx = 3.4; c.vy = -5; c.onGround = false; ob.moo = 50;
-        if (!ob.touch) addPopup(ob.x + 12, GROUND - 56, "Moooo!");
+        if (!ob.touch) addPopup(ob.x + 12, GROUND - 56, "Paaaooo!");
       }
       ob.touch = true;
     }
@@ -2252,16 +2252,7 @@ function drawVidaaiBack(t) {
       if (on) { ctx.fillStyle = "rgba(253,224,120,.8)"; ctx.fillRect(vx + 8 + k * 17, 505 - vh - 8, 7, 8); }
     }
   }
-  // swaying coconut/mango trees
-  for (const tx of [135, 300, 535, 705]) {
-    ctx.strokeStyle = "#1c0a12"; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(tx, 505); ctx.quadraticCurveTo(tx + 4, 440, tx + 2 + Math.sin(t * 0.001 + tx) * 2, 410); ctx.stroke();
-    ctx.fillStyle = "#12251a";
-    for (let k = 0; k < 5; k++) {
-      const a = -Math.PI / 2 + (k - 2) * 0.55 + Math.sin(t * 0.0012 + k) * 0.05;
-      ctx.beginPath(); ctx.ellipse(tx + 2 + Math.cos(a) * 15, 410 + Math.sin(a) * 15, 17, 5, a, 0, Math.PI * 2); ctx.fill();
-    }
-  }
+
 
   // string of fairy lights across the sky
   ctx.strokeStyle = "rgba(255,230,180,.25)"; ctx.lineWidth = 1;
@@ -2426,26 +2417,46 @@ function drawObstacle(ob, t) {
     ctx.save(); ctx.clip(); ctx.fillStyle = "#111";
     for (let k = 0; k < 6; k++) ctx.fillRect(ob.x + 4 + k * 8, GROUND - ob.h - 2, 4, ob.h + 3);
     ctx.restore();
-  } else if (ob.type === "cow") { // funny road cow
+  } else if (ob.type === "elephant") { // festive wedding elephant
     const cx = ob.x + ob.w / 2, by = GROUND;
     const sw = Math.sin(t * 0.004) * 3;
-    ctx.fillStyle = "#f8fafc";
-    ctx.beginPath(); ctx.ellipse(cx + 2, by - 22, 17, 10, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#e5e7eb"; // legs
-    for (const lx of [cx - 11, cx - 5, cx + 7, cx + 13]) ctx.fillRect(lx, by - 17, 3.5, 17);
-    ctx.fillStyle = "#3b2a1e"; for (const lx of [cx - 11, cx - 5, cx + 7, cx + 13]) ctx.fillRect(lx, by - 3, 3.5, 3);
-    ctx.fillStyle = "#6b4a2f"; // patches
-    ctx.beginPath(); ctx.ellipse(cx + 6, by - 24, 6, 5, 0.3, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(cx - 7, by - 20, 4.5, 4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#f8fafc"; // head facing the approaching car
-    ctx.beginPath(); ctx.ellipse(cx - 18, by - 28, 8, 7, -0.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#f9a8b8"; ctx.beginPath(); ctx.ellipse(cx - 23, by - 25, 4.5, 3.4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(cx - 19, by - 30, 1.2, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#e7d9b0"; ctx.lineWidth = 2; // horns
-    ctx.beginPath(); ctx.moveTo(cx - 17, by - 34); ctx.lineTo(cx - 19, by - 39); ctx.moveTo(cx - 13, by - 34); ctx.lineTo(cx - 12, by - 39); ctx.stroke();
-    ctx.strokeStyle = "#e5e7eb"; ctx.lineWidth = 2.2; // swishing tail
-    ctx.beginPath(); ctx.moveTo(cx + 18, by - 26); ctx.quadraticCurveTo(cx + 24 + sw, by - 20, cx + 21 + sw, by - 11); ctx.stroke();
-    ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(cx - 13, by - 21, 2, 0, Math.PI * 2); ctx.fill(); // bell
+    const tr = Math.sin(t * 0.005) * 2.5;
+    // tail
+    ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(cx + 19, by - 26); ctx.quadraticCurveTo(cx + 25 + sw, by - 20, cx + 22 + sw, by - 12); ctx.stroke();
+    // 4 thick legs + toenails
+    ctx.fillStyle = "#64748b";
+    for (const lx of [cx - 13, cx - 5, cx + 6, cx + 14]) ctx.fillRect(lx, by - 18, 5, 18);
+    ctx.fillStyle = "#cbd5e1";
+    for (const lx of [cx - 13, cx - 5, cx + 6, cx + 14]) {
+      ctx.fillRect(lx, by - 3, 2, 3); ctx.fillRect(lx + 2.5, by - 3, 2, 3);
+    }
+    // rounded body
+    ctx.fillStyle = "#7c8999";
+    ctx.beginPath(); ctx.ellipse(cx + 3, by - 24, 18, 13, 0, 0, Math.PI * 2); ctx.fill();
+    // festive red & gold wedding blanket on back
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath(); ctx.ellipse(cx + 4, by - 29, 11, 6, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx - 6, by - 29); ctx.lineTo(cx + 14, by - 29); ctx.stroke();
+    // head facing left toward approaching Scorpio
+    ctx.fillStyle = "#8896a6";
+    ctx.beginPath(); ctx.ellipse(cx - 15, by - 29, 10, 9.5, -0.1, 0, Math.PI * 2); ctx.fill();
+    // curved trunk
+    ctx.strokeStyle = "#7c8999"; ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(cx - 22, by - 26); ctx.quadraticCurveTo(cx - 29, by - 17, cx - 23 + tr, by - 11); ctx.stroke();
+    ctx.lineCap = "butt";
+    // white ivory tusk
+    ctx.strokeStyle = "#fef9c3"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(cx - 20, by - 23); ctx.quadraticCurveTo(cx - 26, by - 21, cx - 28, by - 25); ctx.stroke();
+    // big flapping ear
+    ctx.fillStyle = "#64748b";
+    ctx.beginPath(); ctx.ellipse(cx - 9, by - 28, 6.5, 8.5, 0.25 + Math.sin(t * 0.006) * 0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#94a3b8";
+    ctx.beginPath(); ctx.ellipse(cx - 9, by - 28, 4, 5.5, 0.25 + Math.sin(t * 0.006) * 0.1, 0, Math.PI * 2); ctx.fill();
+    // eye & festive tilak
+    ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(cx - 18, by - 31, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(cx - 22, by - 33, 1.3, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
